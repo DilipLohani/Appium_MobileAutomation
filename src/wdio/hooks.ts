@@ -4,7 +4,7 @@ import path from 'node:path';
 import allureReporter from '@wdio/allure-reporter';
 import { REPO_ROOT, type AppBuild } from '../config/index.js';
 import { classifyError, labelResult } from '../healing/labels.js';
-import { annotateAllureResults, testId, writeCategories, type TestOutcome } from './allure-results.js';
+import { annotateAllureResults, countHeals, testId, writeCategories, type TestOutcome } from './allure-results.js';
 
 export const APP_PACKAGE = 'com.androidsample.generalstore';
 export const reportsDir = (build: AppBuild) => path.join(REPO_ROOT, 'reports', build);
@@ -47,7 +47,7 @@ export async function recordTest(
     allureReporter.addAttachment('failure-screen.png', Buffer.from(await browser.takeScreenshot(), 'base64'), 'image/png');
     if (heals.length) allureReporter.addAttachment('heal-events.json', JSON.stringify(heals, null, 2), 'application/json');
   }
-  upsertOutcome(build, { test: testId(title), label, heals: heals.filter((h) => h.decision === 'healed').length });
+  upsertOutcome(build, { test: testId(title), label, heals: countHeals(heals) });
 }
 
 /** Launcher: Allure categories + per-test heal labels. */

@@ -51,3 +51,11 @@ describe('outlineBounds', () => {
     expect(px(10, 10)).toEqual([255, 255, 255]);
   });
 });
+
+describe('countHeals', () => {
+  it('counts each healed element once, even across retry attempts', async () => {
+    const { countHeals } = await import('../../src/wdio/allure-results.js');
+    const ev = (element: string, decision: 'healed' | 'suspect') => ({ test: 't', element, build: 'v2-drift' as const, decision, oldLocators: [], at: '' });
+    expect(countHeals([ev('a', 'healed'), ev('b', 'healed'), ev('a', 'healed'), ev('c', 'suspect')])).toBe(2);
+  });
+});

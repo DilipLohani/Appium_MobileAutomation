@@ -84,3 +84,8 @@ export function outlineBounds(pngBase64: string, b: Bounds, thickness = 6): stri
   }
   return PNG.sync.write(png).toString('base64');
 }
+
+/** Number of distinct elements healed in a test (retry attempts heal the same elements again). */
+export function countHeals(events: { element: string; decision: string }[]): number {
+  return new Set(events.filter((e) => e.decision === 'healed').map((e) => e.element)).size;
+}

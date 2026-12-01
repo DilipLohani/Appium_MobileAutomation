@@ -1,5 +1,5 @@
 import { appPath, getAppBuild } from './src/config/index.js';
-import { allureResultsDir, complete, prepare, recordTest } from './src/wdio/hooks.js';
+import { APP_PACKAGE, allureResultsDir, complete, prepare, recordTest } from './src/wdio/hooks.js';
 
 const build = getAppBuild();
 const app = appPath(build); // fails fast with "run npm run builds" if the APK is missing
@@ -37,6 +37,10 @@ export const config: WebdriverIO.Config = {
 
   onPrepare: () => prepare(build),
   beforeTest: async (test) => {
+    // Every attempt (including Mocha retries) starts from a fresh app on the form screen,
+    // so a retry reproduces the original failure instead of failing somewhere else.
+    await driver.terminateApp(APP_PACKAGE);
+    await driver.activateApp(APP_PACKAGE);
     const { startTest } = await import('./src/wdio/element.js');
     startTest(test.title);
   },
