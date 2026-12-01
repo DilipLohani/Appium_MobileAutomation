@@ -11,7 +11,13 @@ export class FakePort implements DriverPort<UiNode> {
     this.finds.push(l);
     const nodes = parsePageSource(this.xml);
     const hit = nodes.filter((n) =>
-      l.using === 'id' ? n.resourceId === l.value : l.using === 'accessibility id' ? n.contentDesc === l.value : n.xpath === l.value,
+      l.using === 'id'
+        ? n.resourceId === l.value
+        : l.using === 'accessibility id'
+          ? n.contentDesc === l.value
+          : l.value.startsWith('//')
+            ? n.className === l.value.slice(2)
+            : n.xpath === l.value,
     );
     return hit[0] ?? null;
   }
@@ -20,6 +26,9 @@ export class FakePort implements DriverPort<UiNode> {
   }
   async screenshot() {
     return 'cG5n';
+  }
+  async nodeOf(e: UiNode, nodes: UiNode[]) {
+    return nodes.find((n) => n.xpath === e.xpath);
   }
   async isUsable(e: UiNode) {
     return { enabled: e.enabled, displayed: e.displayed };

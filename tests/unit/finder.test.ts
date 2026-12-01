@@ -61,6 +61,13 @@ describe('findHealable', () => {
     expect(loadFingerprints(file)['form.shopButton']?.resourceId).toBe(`${PKG}btnLetsShop`);
   });
 
+  it('learns through a relative xpath locator too', async () => {
+    const file = path.join(mkdtempSync(path.join(tmpdir(), 'learn-')), 'fp.json');
+    const btnSpec: ElementSpec = { name: 'form.anyButton', locators: [{ using: 'xpath', value: '//android.widget.Button' }] };
+    await findHealable(new FakePort(v1Xml), btnSpec, ctx({ build: 'v1', learn: true, fingerprintsPath: file, fingerprints: {} }));
+    expect(loadFingerprints(file)['form.anyButton']?.resourceId).toBe(`${PKG}btnLetsShop`);
+  });
+
   it('throws a suspect ElementNotHealedError on an exact tie and logs the candidates', async () => {
     const btn = `<android.widget.Button index="0" class="android.widget.Button" text="Let's  Shop" resource-id="${PKG}btnGo" content-desc="" enabled="true" displayed="true" bounds="[60,1800][1020,1920]" />`;
     const wrap = (inner: string) => `<android.widget.LinearLayout class="android.widget.LinearLayout" text="" resource-id="" content-desc="" bounds="[0,0][1080,2400]">${inner}</android.widget.LinearLayout>`;

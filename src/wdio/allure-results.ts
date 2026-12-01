@@ -1,0 +1,86 @@
+/** Pure helpers around Allure result files (no WebdriverIO imports, unit-tested). */
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { PNG } from 'pngjs';
+import type { AppBuild } from '../config/index.js';
+import type { ResultLabel } from '../healing/labels.js';
+import type { Bounds } from '../healing/types.js';
+
+export interface TestOutcome {
+  test: string;
+  label: ResultLabel;
+  heals: number;
+}
+
+export const EPIC_FOR_LABEL: Record<ResultLabel, string> = {
+  passed: 'Passed',
+  'passed-healed': 'Passed (healed)',
+  flaky: 'Flaky',
+  'likely-bug': 'Likely bug',
+  'needs-review': 'Needs review',
+  failed: 'Failed',
+};
+
+export const CATEGORIES: { name: string; matchedStatuses: string[]; messageRegex?: string }[] = [
+  {
+    name: 'Needs review (drift Level 1 would not heal)',
+    matchedStatuses: ['failed', 'broken'],
+    messageRegex: '[\\s\\S]*(needs review|no similar element on screen)[\\s\\S]*',
+  },
+  {
+    name: 'Likely bug',
+    matchedStatuses: ['failed', 'broken'],
+    messageRegex: '[\\s\\S]*(was found but is (disabled|not-displayed)|expect\\(|Expected|AssertionError)[\\s\\S]*',
+  },
+];
+
+export const testId = (title: string): string => /TC-\d+/.exec(title)?.[0] ?? title;
+
+type AllureResult = { name: string; labels: { name: string; value: string }[] };
+
+export function annotateAllureResults(dir: string, build: AppBuild, outcomes: TestOutcome[]): void {
+  if (!existsSync(dir)) return;
+  const byId = new Map(outcomes.map((o) => [o.test, o]));
+  for (const file of readdirSync(dir).filter((f) => f.endsWith('-result.json'))) {
+    const full = path.join(dir, file);
+    const result = JSON.parse(readFileSync(full, 'utf8')) as AllureResult;
+    const outcome = byId.get(testId(result.name));
+    if (!outcome) continue;
+    result.labels = [
+      ...result.labels.filter((l) => l.name !== 'epic'),
+      { name: 'epic', value: EPIC_FOR_LABEL[outcome.label] },
+      { name: 'tag', value: outcome.label },
+      { name: 'tag', value: `build:${build}` },
+    ];
+    writeFileSync(full, JSON.stringify(result));
+  }
+}
+
+export function writeCategories(dir: string): void {
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(path.join(dir, 'categories.json'), JSON.stringify(CATEGORIES, null, 2));
+}
+
+/** Returns a copy of the base64 PNG with a red rectangle drawn on `b`. */
+export function outlineBounds(pngBase64: string, b: Bounds, thickness = 6): string {
+  const png = PNG.sync.read(Buffer.from(pngBase64, 'base64'));
+  const set = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= png.width || y >= png.height) return;
+    const i = (y * png.width + x) * 4;
+    png.data[i] = 255;
+    png.data[i + 1] = 0;
+    png.data[i + 2] = 0;
+    png.data[i + 3] = 255;
+  };
+  for (let t = 0; t < thickness; t++) {
+    for (let x = b.x1; x <= b.x2; x++) {
+      set(x, b.y1 + t);
+      set(x, b.y2 - t);
+    }
+    for (let y = b.y1; y <= b.y2; y++) {
+      set(b.x1 + t, y);
+      set(b.x2 - t, y);
+    }
+  }
+  return PNG.sync.write(png).toString('base64');
+}

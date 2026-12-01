@@ -12,6 +12,8 @@ export interface DriverPort<E> {
   /** base64 PNG */
   screenshot(): Promise<string>;
   isUsable(e: E): Promise<{ enabled: boolean; displayed: boolean }>;
+  /** The page-source node that corresponds to a found element (used for learning). */
+  nodeOf(e: E, nodes: UiNode[]): Promise<UiNode | undefined>;
 }
 
 export interface FinderContext {
@@ -52,7 +54,8 @@ export async function findHealable<E>(
     const el = await port.find(locator, timeout);
     if (!el) continue;
     if (ctx.learn) {
-      const node = nodeForLocator(locator, parsePageSource(await port.pageSource()));
+      const nodes = parsePageSource(await port.pageSource());
+      const node = nodeForLocator(locator, nodes) ?? (await port.nodeOf(el, nodes));
       if (node) {
         const fp = fingerprintFromNode(spec.name, node, ctx.build);
         saveFingerprint(fp, { build: ctx.build, learn: true, path: ctx.fingerprintsPath });

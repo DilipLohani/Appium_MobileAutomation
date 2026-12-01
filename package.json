@@ -15,10 +15,12 @@
     "demo": "tsx scripts/demo.ts",
     "bench": "tsx benchmark/run.ts",
     "bench:device": "tsx benchmark/on-device.ts",
-    "allure": "tsx scripts/allure.ts"
+    "allure": "tsx scripts/allure.ts",
+    "capture": "wdio run wdio.conf.ts --spec scripts/capture-fixtures.e2e.ts"
   },
   "devDependencies": {
     "@types/node": "20.19.43",
+    "@types/pngjs": "6.0.5",
     "@vitest/coverage-v8": "4.1.12",
     "@wdio/allure-reporter": "9.33.1",
     "@wdio/appium-service": "9.33.1",
@@ -28,8 +30,10 @@
     "@wdio/mocha-framework": "9.33.1",
     "@wdio/spec-reporter": "9.33.1",
     "allure-commandline": "2.46.2",
+    "allure-js-commons": "3.15.0",
     "expect-webdriverio": "7.0.1",
     "fast-xml-parser": "5.12.1",
+    "pngjs": "7.0.0",
     "tsx": "4.23.15",
     "typescript": "7.0.2",
     "vitest": "4.1.12",
