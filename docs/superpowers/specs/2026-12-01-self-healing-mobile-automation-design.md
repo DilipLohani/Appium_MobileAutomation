@@ -23,7 +23,7 @@ This is unrelated to any employer project; nothing outside this repo changes.
 ## 2. Goals
 
 1. Rewrite the 3 existing scenarios (form submit, empty-name toast, add-to-cart
-   + total + checkout) in TypeScript + WebdriverIO 9 + Appium 3 (UiAutomator2).
+   + total + checkout) in TypeScript + WebdriverIO 10 + Appium 3 (UiAutomator2).
 2. **Level 1 healing (deterministic, no AI, runs anywhere):** element
    fingerprints + similarity scoring that recover broken locators at runtime
    and write every heal to a report.
@@ -341,7 +341,7 @@ doesn't need it.)
 
 ## 9. Calls made by Claude (owner can override)
 
-- TypeScript + WebdriverIO 9 + Mocha (not Cucumber) + Allure.
+- TypeScript + WebdriverIO 10 (current major; spec originally said 9) + Mocha (not Cucumber) + Allure.
 - Old Java sources and `ApiDemos-debug.apk` removed from the working tree;
   `General-Store.apk` moved to `apps/`.
 - Thresholds 0.80 / 0.55 as starting values.
