@@ -39,7 +39,8 @@ This is unrelated to any employer project; nothing outside this repo changes.
 6. Framework rulebook `docs/framework.md` + `CLAUDE.md` (style of an earlier framework) so
    humans and agents extend the suite the same way.
 7. GitHub Actions running v1 and v2 on an Android emulator (Level 1 only).
-8. Portfolio-grade README: architecture diagram, demo GIF, heal-report sample.
+8. Portfolio-grade README: architecture diagram, demo GIF, Allure screenshots
+   of a healed test.
 
 ## 3. Non-goals
 
@@ -133,9 +134,14 @@ docs/framework.md, CLAUDE.md     rulebook for humans + agents
   - 0.55–0.80 → fail with "suspect heal" + top candidates in the report;
   - < 0.55 → fail as not found.
   Weights and thresholds live in config and are the builder's to tune.
-- **Heal report** `reports/heal-report.json` + an Allure attachment per heal:
-  test, element, old locator, new locator, score, per-attribute evidence,
-  screenshot with the healed element highlighted.
+- **Healing shows up in Allure** (the only report): per heal, an Allure step
+  + attachments with test, element, old locator, new locator, score,
+  per-attribute evidence, and a screenshot with the healed element
+  highlighted. Results are labelled via Allure `categories.json`
+  (`Healed`, `Likely bug`, `Needs review`) and Allure labels/tags so they
+  can be filtered in the report.
+- `reports/heal-report.json` is **machine data only** (input for the Level 2
+  agent and the demo summary), not a report people read.
 - Assertions use plain `expect` — never routed through healing.
 - **Level 1 failure classification** (deterministic, so the demo runs without
   Claude Code). Each test result gets one label:
@@ -213,14 +219,17 @@ Exact cells depend on the final patches; the story must be: v1 green, v2
 mostly auto-healed with one item handed to the agent, v3 flagged as bugs and
 never healed. After `/heal` on v2 and merging its branch, v2 runs green.
 
-Allure report per variant. README embeds the table, a heal-report excerpt,
+Allure report per variant (build shown as an Allure environment/label). The
+console summary table is just stdout. README embeds the table, Allure
+screenshots of a healed test,
 an architecture diagram, and a GIF of the v2 run + `/heal` session (owner
 records the GIF).
 
 ### 7.6 CI
 
 GitHub Actions on `ubuntu-latest` with an Android emulator action: build
-variants, run v1 and v2-drift, upload Allure + heal report as artifacts. v3 is
+variants, run v1 and v2-drift, upload the Allure report (and heal-report.json
+for the agent) as artifacts. v3 is
 expected to fail and runs as a separate non-gating job.
 
 ### 7.7 Conventions borrowed from an earlier framework
@@ -239,13 +248,15 @@ doesn't need it.)
   `@regression TC-03: <scenario>`; run groups with `--grep @smoke`.
 - A `@known-defect` tag for tests expected to fail until a product fix
   (used here for the v3 job), excluded from gating runs by default.
-- Allure as the main report, plus the runner's own HTML report.
+- **Allure is the only human-facing report** (owner's decision). No Extent,
+  no WDIO spec/HTML report beyond console output.
 
 ## 8. Decided by the owner
 
 - Approach B' (decompile + patch General-Store).
 - Two-level healing as described; Level 2 local-first via Claude Code.
 - Full replacement of the Java framework is acceptable.
+- Allure is the only report.
 
 ## 9. Calls made by Claude (owner can override)
 
