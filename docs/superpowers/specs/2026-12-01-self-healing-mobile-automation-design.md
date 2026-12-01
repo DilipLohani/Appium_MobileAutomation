@@ -1,7 +1,7 @@
 # Self-Healing Mobile Automation with an AI Agent — Design
 
 Date: 2026-12-01
-Status: Draft for approval
+Status: Approved 2026-12-01
 Branch: `feat/self-healing-agent`
 
 ## 1. Intent and why
@@ -41,6 +41,16 @@ This is unrelated to any employer project; nothing outside this repo changes.
 7. GitHub Actions running v1 and v2 on an Android emulator (Level 1 only).
 8. Portfolio-grade README: architecture diagram, demo GIF, Allure screenshots
    of a healed test.
+9. **Healing benchmark:** generate many random UI mutations of the app,
+   measure heal precision / recall / false-heal rate, use it to calibrate the
+   thresholds, and publish the numbers (README + CI trend).
+10. **Unit tests for the healing engine** using saved page-source XML
+    fixtures; no emulator needed; coverage badge.
+11. **Replayable AI healing session:** commit the `/heal` transcript and the
+    resulting heal branch/PR diff under `docs/heal-sessions/`.
+12. **Architecture Decision Records** in `docs/adr/` for the key trade-offs.
+13. **Flake detection:** a test that fails then passes on retry is labelled
+    `flaky` in Allure, never plain `passed`.
 
 ## 3. Non-goals
 
@@ -111,6 +121,10 @@ src/flows/                       fillForm, addProductsToCart, checkout
 tests/specs/                     TC-01..TC-03 (+ tags @smoke/@regression)
 locators/fingerprints.json       baseline fingerprints learned from v1
 reports/                         heal-report.json, allure-results, screenshots
+benchmark/                       mutation generator, runner, results history
+tests/unit/ + tests/fixtures/    healing-engine unit tests + page-source XMLs
+docs/adr/                        architecture decision records
+docs/heal-sessions/              committed /heal transcripts + diffs
 .claude/commands/heal.md         Level 2 agent command
 .mcp.json                        appium-mcp server config
 docs/framework.md, CLAUDE.md     rulebook for humans + agents
@@ -232,6 +246,71 @@ variants, run v1 and v2-drift, upload the Allure report (and heal-report.json
 for the agent) as artifacts. v3 is
 expected to fail and runs as a separate non-gating job.
 
+### 7.6a Healing benchmark
+
+Purpose: turn "it healed 3 tests" into measured evidence and calibrate the
+thresholds.
+
+- **Mutation generator** (`benchmark/`): from the decoded v1 apktool tree,
+  produce N (default 100+, seeded, reproducible) mutants, each applying one
+  or two random operators to a *target element* used by the suite:
+  rename id, change text, change content-desc, change class/widget type,
+  wrap in extra container, move/reorder, swap with a similar sibling,
+  remove element (the "should refuse" case). Each mutant records ground truth:
+  which element is the correct match, or "no correct match".
+- **Two measurement modes:**
+  - *Offline (fast, default, CI):* capture v1 page-source XML per screen once,
+    apply the same operators to the XML directly, run the scorer → no
+    emulator, seconds to run. This is what CI tracks.
+  - *On-device (slow, occasional):* rebuild a sample of mutant APKs and run
+    the real suite, to validate that offline results match reality.
+- **Metrics:** correct heal, wrong heal (healed to a different element),
+  correct refusal, missed heal (refused but a correct match existed);
+  derived heal precision, recall, false-heal rate. Per-operator breakdown.
+- **Calibration:** threshold sweep → choose thresholds that keep the
+  false-heal rate at or below a target (starting target ≤ 2%) while
+  maximising recall; chosen values written to config with the run that
+  justified them.
+- **Publishing:** results JSON appended to `benchmark/history/`; README shows
+  the latest numbers; CI fails if the false-heal rate goes above the target.
+
+### 7.6b Healing-engine unit tests
+
+- Test framework for unit tests is the builder's choice (fast, TS-native),
+  separate from the WDIO e2e run, no device needed.
+- Fixtures: real page-source XML captured from v1 and v2 screens in
+  `tests/fixtures/`.
+- Cover: fingerprint extraction, each attribute similarity, overall scoring,
+  threshold bands, tie-breaking, the "disabled/not-displayed → likely-bug"
+  rule, and the result-label logic.
+- Coverage reported as a README badge (generated in CI).
+
+### 7.6c Replayable AI healing session
+
+After running `/heal` on v2, commit under `docs/heal-sessions/<date>/`:
+the agent's transcript (with any secrets/personal data removed), its
+drift-vs-bug verdicts, and the resulting diff. The README links it so
+visitors can read the agent's reasoning, not only watch a GIF.
+
+### 7.6d Architecture Decision Records
+
+`docs/adr/NNNN-title.md`, short format (context, decision, consequences).
+At least:
+1. Deterministic runtime healing + offline AI, not LLM-at-runtime.
+2. Never heal assertions; drift vs bug classification.
+3. Append known locators instead of replacing them.
+4. Decompile + patch a third-party APK; commit patches, not APKs.
+5. Allure as the only report.
+6. Benchmark-driven thresholds.
+
+### 7.6e Flake detection
+
+- Failed specs retry once (WDIO spec retry).
+- Fail-then-pass → Allure category `Flaky` + label; the demo summary shows
+  `flaky` instead of `pass`.
+- Retries never apply to the v3 `@known-defect` job's verdicts (a bug that
+  "passes on retry" is still reported as flaky, not hidden).
+
 ### 7.7 Conventions borrowed from an earlier framework
 
 (The owner's work framework, Playwright + TS; summarised here so the builder
@@ -257,6 +336,8 @@ doesn't need it.)
 - Two-level healing as described; Level 2 local-first via Claude Code.
 - Full replacement of the Java framework is acceptable.
 - Allure is the only report.
+- Add the benchmark, unit tests, replayable /heal session, ADRs and flake
+  detection (review items 1–5).
 
 ## 9. Calls made by Claude (owner can override)
 
