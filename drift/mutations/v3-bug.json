@@ -1,0 +1,7 @@
+{
+  "variant": "v3-bug",
+  "mutations": [
+    { "op": "replace-smali-string", "from": "Please enter your name", "to": "Please enter you name", "note": "BUG: typo in the empty-name validation toast" },
+    { "op": "set-attr", "layout": "activity_cart", "id": "btnProceed", "attr": "android:enabled", "value": "false", "note": "BUG: checkout button ships disabled, purchase cannot be completed" }
+  ]
+}
