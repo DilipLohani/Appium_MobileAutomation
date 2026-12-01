@@ -1,0 +1,8 @@
+node_modules/
+builds/
+reports/
+coverage/
+.apktool-work/
+*.keystore
+.superpowers/
+.DS_Store

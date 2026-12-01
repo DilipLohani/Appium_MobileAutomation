@@ -1,0 +1,24 @@
+# CLAUDE.md
+
+Read `docs/framework.md` first — it is the rulebook for this repo and you must follow it.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run test:unit` | Unit tests (no device) |
+| `npm run typecheck` | TypeScript check |
+| `npm run builds` | Generate `builds/general-store-{v2-drift,v3-bug}.apk` from `apps/General-Store.apk` |
+| `APP_BUILD=v1 npm run test:e2e` | E2E suite on a build (emulator must be running) |
+| `APP_BUILD=v1 LEARN=1 npm run test:e2e` | Re-learn baseline fingerprints (v1 only) |
+| `npm run demo` | Run all builds and print the heal/bug summary |
+| `npm run bench` | Healing benchmark (`--sweep --write-config` to calibrate) |
+| `npm run allure` | Generate + open the Allure report |
+
+## Hard rules for agents
+
+- Allure is the only report. Do not add other reporters.
+- Never edit assertions or thresholds to make a test pass.
+- Never edit `locators/fingerprints.json` by hand.
+- To fix UI drift, append a locator to the element's list in the page object (use `/heal`).
+- Real bugs get a report in `reports/bugs/`, not a code change.
