@@ -1,0 +1,271 @@
+# Self-Healing Mobile Automation with an AI Agent — Design
+
+Date: 2026-12-01
+Status: Draft for approval
+Branch: `feat/self-healing-agent`
+
+## 1. Intent and why
+
+This repo is the owner's personal learning project and public portfolio piece
+(GitHub + LinkedIn) as an SDET. The current Java + Appium 8 + TestNG suite for
+the General-Store practice APK is outdated. The goal is to replace it with a
+modern framework whose centerpiece is **self-healing**: when the app's UI
+changes, the suite tells **UI drift** apart from **real bugs**, heals drift
+with evidence, and refuses to heal bugs.
+
+What makes it stand out: the healing is *proven*, not claimed. The repo ships a
+script that mutates the original APK into controlled "drift" and "bug" builds,
+and a demo run shows the suite passing on v1, healing on v2, and correctly
+failing on v3.
+
+This is unrelated to any employer project; nothing outside this repo changes.
+
+## 2. Goals
+
+1. Rewrite the 3 existing scenarios (form submit, empty-name toast, add-to-cart
+   + total + checkout) in TypeScript + WebdriverIO 9 + Appium 3 (UiAutomator2).
+2. **Level 1 healing (deterministic, no AI, runs anywhere):** element
+   fingerprints + similarity scoring that recover broken locators at runtime
+   and write every heal to a report.
+3. **Level 2 healing (AI agent, local):** a Claude Code command that, using
+   appium-mcp and the Level 1 report, classifies each failure as drift or bug,
+   updates page objects for drift (on a new git branch, ready for PR), and
+   writes a bug report with evidence for bugs.
+4. **Drift-build pipeline:** `scripts/make-drift-builds.sh` decompiles
+   `General-Store.apk` with apktool, applies versioned patches, rebuilds, aligns
+   and signs, producing `v2-drift` and `v3-bug` APKs.
+5. **One-command demo:** `npm run demo` runs the suite against v1, v2, v3 and
+   prints a summary table (passed / healed / failed-as-bug).
+6. Framework rulebook `docs/framework.md` + `CLAUDE.md` (style of an earlier framework) so
+   humans and agents extend the suite the same way.
+7. GitHub Actions running v1 and v2 on an Android emulator (Level 1 only).
+8. Portfolio-grade README: architecture diagram, demo GIF, heal-report sample.
+
+## 3. Non-goals
+
+- iOS.
+- Running the AI (Level 2) in CI or calling the Anthropic API directly. Local
+  via Claude Code only for now; a CI option may come later.
+- Maestro version of the tests (possible later side experiment).
+- Keeping the Java code in the working tree (it stays in git history).
+
+## 4. Anti-goals (failure even if it "works")
+
+- **Healing that hides a real bug.** Healing only ever applies to *finding an
+  element*. Assertions on values (texts, totals, toast messages) are never
+  healed. A heal below the confidence threshold fails the test.
+- **Silent healing.** Every heal is recorded with old locator, new locator,
+  score, and per-attribute evidence; a healed run is reported as "passed
+  (healed)", never plain "passed".
+- **Works-on-my-machine demo.** No hardcoded user paths; everything from
+  config/env; CI proves it runs on a clean machine.
+- **Redistributing modified APKs.** Only patches + script are committed;
+  generated APKs go to a gitignored `builds/` folder.
+
+## 5. Constraints
+
+- macOS dev machine; available: Java 17, Node 20, Appium 3 with UiAutomator2
+  7.x, Android SDK build-tools 36.1.0 (`apksigner`, `zipalign`, `aapt2` present
+  but not on PATH), AVD `Medium_Phone`. Missing: `apktool` (install via brew).
+- App: `com.androidsample.generalstore` 1.0, minSdk 21, targetSdk 32. Native
+  Android views with resource ids (e.g. `nameField`, `radioMale`,
+  `radioFemale`, `btnLetsShop`, `appbar_btn_cart`, `productPrice`,
+  `totalAmountLbl`, `termsButton`, `btnProceed`), country spinner via
+  `android:id/text1`, toast read via `//android.widget.Toast`.
+- No Anthropic API key in the environment; Level 2 runs through the owner's
+  Claude Code subscription.
+
+## 6. Approaches considered
+
+| Approach | Trade-off | Decision |
+|---|---|---|
+| A. Build an own demo app with v1/v2/v3 | Strongest demo incl. logic bugs; most work | Not chosen |
+| **B'. Decompile + patch General-Store** | Real, reproducible UI drift on the app already known; logic bugs limited to resource/visibility changes | **Chosen** by owner |
+| B. Fake drift by breaking locators in test code | Cheapest; reviewers see it's staged | Rejected |
+
+Healing placement: considered AI-at-runtime (LLM picks element during the
+test). Rejected: slow, costly, nondeterministic, and the classic way
+self-healing hides bugs. Chosen: deterministic runtime healing (Level 1) +
+offline AI review that changes code via a reviewable branch (Level 2).
+
+Stack: TypeScript + WebdriverIO + Appium, organised like the owner's
+an earlier framework (rulebook, pages, flows). Chosen over Maestro because
+the portfolio should show framework design and the healing engine needs real
+code hooks.
+
+## 7. Design
+
+### 7.1 Repo layout
+
+```
+apps/General-Store.apk           original (already public practice app)
+patches/v2-drift/                apktool-tree patches: ids, texts, layout wrap
+patches/v3-bug/                  patches that introduce real defects
+scripts/make-drift-builds.sh     decompile → patch → build → zipalign → sign
+builds/                          generated APKs (gitignored)
+src/config/                      env-driven config (APP_BUILD=v1|v2|v3, device)
+src/healing/                     fingerprint, scorer, healable finder, reporter
+src/pages/                       FormPage, ProductsPage, CartPage
+src/flows/                       fillForm, addProductsToCart, checkout
+tests/specs/                     TC-01..TC-03 (+ tags @smoke/@regression)
+locators/fingerprints.json       baseline fingerprints learned from v1
+reports/                         heal-report.json, allure-results, screenshots
+.claude/commands/heal.md         Level 2 agent command
+.mcp.json                        appium-mcp server config
+docs/framework.md, CLAUDE.md     rulebook for humans + agents
+.github/workflows/mobile.yml     emulator CI (v1 + v2, Level 1)
+```
+
+### 7.2 Level 1 — healing engine
+
+- **Fingerprint** per logical element (e.g. `cart.checkoutButton`): resource
+  id, text, content-desc, class, approximate bounds, parent class, sibling
+  texts. Captured automatically from page source in a `LEARN=1` run on v1 and
+  stored in `locators/fingerprints.json` (committed).
+- **Healable finder:** page objects declare elements by logical name + an
+  **ordered list of known locators** (v1 first; Level 2 appends locators it
+  confirms for later builds, so every known build keeps passing without
+  healing and nothing ever needs "reverse healing"). On lookup: try each known
+  locator (with explicit wait). If none is found,
+  fetch page source, score every candidate node against the fingerprint
+  (weighted attribute similarity), and:
+  - score ≥ 0.80 → use it, record a heal;
+  - 0.55–0.80 → fail with "suspect heal" + top candidates in the report;
+  - < 0.55 → fail as not found.
+  Weights and thresholds live in config and are the builder's to tune.
+- **Heal report** `reports/heal-report.json` + an Allure attachment per heal:
+  test, element, old locator, new locator, score, per-attribute evidence,
+  screenshot with the healed element highlighted.
+- Assertions use plain `expect` — never routed through healing.
+- **Level 1 failure classification** (deterministic, so the demo runs without
+  Claude Code). Each test result gets one label:
+  - `passed` — no heals;
+  - `passed-healed` — passed with ≥1 heal ≥ 0.80;
+  - `likely-bug` — an assertion failed, or a found element is disabled /
+    not displayed when the step needs it, with zero suspect heals in the test;
+  - `needs-review` — a suspect heal (0.55–0.80) or element not found.
+  Labels are "likely" by design; Level 2 gives the final verdict.
+
+### 7.2a Test scenarios (rewritten, with real end-state assertions)
+
+Adding/strengthening assertions is in scope:
+- **TC-01 Form submit:** fill name, gender, country, submit → assert the
+  products screen is shown (toolbar title / product list visible).
+- **TC-02 Empty-name toast:** submit without name → assert toast text
+  "Please enter your name".
+- **TC-03 Cart + checkout:** add two products, open cart → assert sum of
+  item prices equals displayed total; accept terms (long-press + close
+  dialog), tick checkbox, proceed → assert the checkout end state (the app
+  opens a web view after Proceed; the builder confirms the exact signal on the
+  emulator, e.g. a WEBVIEW context or a changed activity).
+
+### 7.3 Level 2 — AI agent (local)
+
+`/heal` command in Claude Code:
+1. Reads the latest heal report, failed test results, screenshots.
+2. Reviews **every** heal and every `needs-review` / `likely-bug` result; for
+   anything not certain from the report, uses appium-mcp to open the same build
+   on the emulator and inspect the live screen.
+3. Classifies each issue: **UI drift** or **real bug**, with reasoning.
+4. Drift → appends the confirmed locator to the element's known-locator list
+   (and refreshes its fingerprint) on a new git branch `heal/<date>`, re-runs
+   the affected tests on that build **and on v1**, and summarises the diff for
+   a PR (the owner opens/pushes it). These branches are meant to be merged;
+   because locators are appended, v1 stays green.
+5. Bug → writes `reports/bugs/<id>.md` with steps, expected vs actual,
+   screenshot paths. Never edits tests to make a bug pass.
+
+### 7.4 Drift builds
+
+`make-drift-builds.sh`: checks for apktool/build-tools, decodes the original
+to a temp dir, applies `patches/<variant>/`, rebuilds, zipaligns, signs with a
+generated debug keystore (gitignored), writes `builds/general-store-<variant>.apk`.
+
+- **v2-drift** (should heal): rename resource ids (e.g. `btnProceed` →
+  `btnCheckout`, `nameField` → `inputName`), change button texts
+  (e.g. "ADD TO CART" → "ADD TO BAG"), wrap a view in an extra container.
+  Include **exactly one harder change** that Level 1 scores in the suspect
+  band (0.55–0.80), e.g. an id rename *plus* text change on the same element,
+  so the demo shows Level 2 resolving what Level 1 refused to guess.
+- **v3-bug** (must fail, must not heal): change the empty-name toast message
+  (assertion failure), and set `android:enabled="false"` on the Proceed button
+  so the element is found but disabled (classified `likely-bug`, not
+  `needs-review`). If the builder finds a resource-level change that breaks
+  checkout more naturally, it may substitute it, keeping the
+  "found-but-broken" property.
+
+Exact patch contents are the builder's call within these categories; each
+patch has a one-line note on what it simulates.
+
+### 7.5 Demo and reporting
+
+`npm run demo` = build variants (if missing) → run suite per variant →
+summary table:
+
+```
+build      TC-01   TC-02   TC-03         result
+v1         pass    pass    pass          baseline
+v2-drift   healed  healed  needs-review  N heals, 1 for agent review
+v3-bug     pass    BUG?    BUG?          2 likely bugs, 0 heals
+```
+
+Exact cells depend on the final patches; the story must be: v1 green, v2
+mostly auto-healed with one item handed to the agent, v3 flagged as bugs and
+never healed. After `/heal` on v2 and merging its branch, v2 runs green.
+
+Allure report per variant. README embeds the table, a heal-report excerpt,
+an architecture diagram, and a GIF of the v2 run + `/heal` session (owner
+records the GIF).
+
+### 7.6 CI
+
+GitHub Actions on `ubuntu-latest` with an Android emulator action: build
+variants, run v1 and v2-drift, upload Allure + heal report as artifacts. v3 is
+expected to fail and runs as a separate non-gating job.
+
+### 7.7 Conventions borrowed from an earlier framework
+
+(The owner's work framework, Playwright + TS; summarised here so the builder
+doesn't need it.)
+- `docs/framework.md` is the single "authoritative definition": purpose, core
+  principles, locked tech stack with an explicit *disallowed* list, layout,
+  and numbered rules. It states humans and AI agents must follow it and that
+  deviations are framework violations.
+- Strict TypeScript; config from env (`.env.<env>` / `APP_BUILD`), no
+  hardcoded paths.
+- Page Objects in `src/pages/` (locators + actions, **no assertions**);
+  business flows in `src/flows/`; **no locators in tests**; **no hard waits**.
+- One `test()`/`it()` per scenario, named `@smoke TC-01: <scenario>` /
+  `@regression TC-03: <scenario>`; run groups with `--grep @smoke`.
+- A `@known-defect` tag for tests expected to fail until a product fix
+  (used here for the v3 job), excluded from gating runs by default.
+- Allure as the main report, plus the runner's own HTML report.
+
+## 8. Decided by the owner
+
+- Approach B' (decompile + patch General-Store).
+- Two-level healing as described; Level 2 local-first via Claude Code.
+- Full replacement of the Java framework is acceptable.
+
+## 9. Calls made by Claude (owner can override)
+
+- TypeScript + WebdriverIO 9 + Mocha (not Cucumber) + Allure.
+- Old Java sources and `ApiDemos-debug.apk` removed from the working tree;
+  `General-Store.apk` moved to `apps/`.
+- Thresholds 0.80 / 0.55 as starting values.
+- Work happens on branch `feat/self-healing-agent`.
+- Page objects keep an ordered list of known locators; Level 2 appends
+  rather than replaces, so heal branches can be merged and v1 stays green.
+- Level 1 labels results `passed / passed-healed / likely-bug / needs-review`;
+  the demo runs without Claude Code, and Level 2 gives the final verdict.
+- v2 contains exactly one change in the suspect band so the agent has
+  something visible to resolve.
+- v3 uses a disabled Proceed button + changed toast text (found-but-broken).
+- Assertions added for TC-01 and the checkout end state of TC-03.
+
+## 10. Left to the builder
+
+- Exact similarity algorithm and weights.
+- Exact patch contents within the v2/v3 categories.
+- Emulator action choice and caching in CI.
+- README visuals beyond the required items.
