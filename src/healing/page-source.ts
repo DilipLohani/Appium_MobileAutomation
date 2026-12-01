@@ -74,3 +74,11 @@ export function locatorForNode(node: UiNode, all: UiNode[]): KnownLocator {
   }
   return { using: 'xpath', value: node.xpath };
 }
+
+/** The page-source node a locator points at, if it can be resolved from the XML alone. */
+export function nodeForLocator(l: KnownLocator, nodes: UiNode[]): UiNode | undefined {
+  if (l.using === 'id') return nodes.find((n) => n.resourceId === l.value);
+  if (l.using === 'accessibility id') return nodes.find((n) => n.contentDesc === l.value);
+  if (l.using === 'xpath') return nodes.find((n) => n.xpath === l.value);
+  return undefined;
+}
