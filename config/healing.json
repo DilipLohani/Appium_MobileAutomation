@@ -1,8 +1,8 @@
 {
   "thresholds": { "heal": 0.8, "suspect": 0.55 },
   "weights": {
-    "resourceId": 0.25,
-    "text": 0.2,
+    "resourceId": 0.2,
+    "text": 0.25,
     "contentDesc": 0.1,
     "className": 0.1,
     "bounds": 0.1,
