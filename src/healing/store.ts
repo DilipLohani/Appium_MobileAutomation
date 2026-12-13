@@ -18,9 +18,19 @@ export function loadFingerprints(file: string = DEFAULT_FINGERPRINTS): Record<st
 }
 
 /** `screen` (all nodes on the baseline screen) lets the fingerprint record whether the element is a repeated list item. */
-export function fingerprintFromNode(name: string, node: UiNode, build: AppBuild, screen?: UiNode[]): Fingerprint {
+export function fingerprintFromNode(
+  name: string,
+  node: UiNode,
+  build: AppBuild,
+  screen?: UiNode[],
+  opts: { volatileText?: boolean } = {},
+): Fingerprint {
   const { enabled: _e, displayed: _d, xpath: _x, ...rest } = node;
   const fp: Fingerprint = { name, ...rest, learnedFrom: build };
+  if (opts.volatileText) {
+    fp.text = '';
+    fp.volatileText = true;
+  }
   if (screen) {
     fp.repeated = screen.some(
       (n) => n.xpath !== node.xpath && n.className === node.className && n.resourceId === node.resourceId && n.text === node.text,

@@ -26,8 +26,8 @@ export function startTest(title: string): void {
 }
 
 /** Declare a healable element: logical name + known locators (oldest first; new builds are appended). */
-export function el(name: string, locators: KnownLocator[]) {
-  const spec = { name, locators };
+export function el(name: string, locators: KnownLocator[], opts: { volatileText?: boolean } = {}) {
+  const spec = { name, locators, ...opts };
   return {
     spec,
     async get(opts?: { requireUsable?: boolean }): Promise<WebdriverIO.Element> {

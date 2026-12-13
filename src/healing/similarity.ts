@@ -63,7 +63,7 @@ export function attributeSimilarity(attr: Attr, fp: Fingerprint, node: UiNode): 
     case 'resourceId':
       return fp.resourceId ? stringSimilarity(fp.resourceId, node.resourceId, true) : null;
     case 'text':
-      return stringSimilarity(fp.text, node.text);
+      return fp.volatileText ? null : stringSimilarity(fp.text, node.text);
     case 'contentDesc':
       return fp.contentDesc ? stringSimilarity(fp.contentDesc, node.contentDesc) : null;
     case 'className':

@@ -1,0 +1,15 @@
+{
+  "source": "General-Store 1.0 (AllProductsActivity), observed on v1 — see docs/app-map.md",
+  "products": [
+    { "name": "Air Jordan 4 Retro", "price": 160.97 },
+    { "name": "Air Jordan 1 Mid SE", "price": 120 },
+    { "name": "Nike Blazer Mid '77", "price": 110 },
+    { "name": "Converse All Star", "price": 55 },
+    { "name": "Air Jordan 9 Retro", "price": 170.97 },
+    { "name": "Jordan 6 Rings", "price": 165 },
+    { "name": "Jordan Lift Off", "price": 115 },
+    { "name": "LeBron Soldier 12 ", "price": 130 },
+    { "name": "PG 3", "price": 110 },
+    { "name": "Nike SFB Jungle", "price": 116.97 }
+  ]
+}

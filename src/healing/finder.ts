@@ -57,7 +57,7 @@ export async function findHealable<E>(
       const nodes = parsePageSource(await port.pageSource());
       const node = nodeForLocator(locator, nodes) ?? (await port.nodeOf(el, nodes));
       if (node) {
-        const fp = fingerprintFromNode(spec.name, node, ctx.build, nodes);
+        const fp = fingerprintFromNode(spec.name, node, ctx.build, nodes, { volatileText: spec.volatileText });
         saveFingerprint(fp, { build: ctx.build, learn: true, path: ctx.fingerprintsPath });
         ctx.fingerprints[spec.name] = fp;
       }

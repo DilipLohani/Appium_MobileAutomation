@@ -17,6 +17,15 @@ describe('fingerprintFromNode', () => {
   });
 });
 
+describe('fingerprintFromNode with volatile text', () => {
+  it('drops the text of an element whose text is a value', () => {
+    const total = node({ resourceId: `${PKG}totalAmountLbl`, text: '$ 280.97' });
+    const fp = fingerprintFromNode('cart.total', total, 'v1', undefined, { volatileText: true });
+    expect(fp.text).toBe('');
+    expect(fp.volatileText).toBe(true);
+  });
+});
+
 describe('fingerprint store', () => {
   it('returns an empty map when the file does not exist', () => {
     expect(loadFingerprints(tmpFile())).toEqual({});

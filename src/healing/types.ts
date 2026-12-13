@@ -43,6 +43,8 @@ export type Fingerprint = Omit<UiNode, 'enabled' | 'displayed' | 'xpath'> & {
   learnedFrom: AppBuild;
   /** Another element on the baseline screen had the same class, id and text (a list item). */
   repeated?: boolean;
+  /** The element's text is a value (total, price, counter), so it is not identity evidence. */
+  volatileText?: boolean;
 };
 
 export type LocatorUsing = 'id' | 'accessibility id' | 'xpath' | '-android uiautomator';
@@ -56,6 +58,8 @@ export interface KnownLocator {
 export interface ElementSpec {
   name: string;
   locators: KnownLocator[];
+  /** Text shows a value that changes with test data (e.g. a total); never fingerprint it. */
+  volatileText?: boolean;
 }
 
 export interface HealingConfig {

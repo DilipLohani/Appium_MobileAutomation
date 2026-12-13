@@ -66,6 +66,12 @@ describe('scoring and heal decision', () => {
     expect(decide(rankCandidates(target, [row(0, '$160.97'), row(1, '$120.0')], weights), thresholds).kind).toBe('healed');
   });
 
+  it('ignores the text of a fingerprint whose text is a value (volatile)', () => {
+    const total = node({ resourceId: `${PKG}totalAmountLbl`, text: '$ 280.97' });
+    const volatile = { ...fp(total), text: '', volatileText: true };
+    expect(attributeSimilarity('text', volatile, node({ resourceId: `${PKG}totalAmountLbl`, text: '$ 448.91' }))).toBeNull();
+  });
+
   it('gives zero score to blank views that only match on position/class', () => {
     const [blankA, blankB] = nodes.filter((n) => n.className === 'android.view.View');
     expect(scoreNode(fp(blankA!), blankB!, weights).score).toBe(0);
