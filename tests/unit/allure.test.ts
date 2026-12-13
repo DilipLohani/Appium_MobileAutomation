@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PNG } from 'pngjs';
-import { CATEGORIES, annotateAllureResults, outlineBounds, writeCategories } from '../../src/wdio/allure-results.js';
+import { AttemptTracker, CATEGORIES, annotateAllureResults, outlineBounds, testId, writeCategories } from '../../src/wdio/allure-results.js';
 
 function resultFile(dir: string, name: string) {
   const file = path.join(dir, `${name.replace(/\W/g, '')}-result.json`);
@@ -57,5 +57,21 @@ describe('countHeals', () => {
     const { countHeals } = await import('../../src/wdio/allure-results.js');
     const ev = (element: string, decision: 'healed' | 'suspect') => ({ test: 't', element, build: 'v2-drift' as const, decision, oldLocators: [], at: '' });
     expect(countHeals([ev('a', 'healed'), ev('b', 'healed'), ev('a', 'healed'), ev('c', 'suspect')])).toBe(2);
+  });
+});
+
+describe('testId', () => {
+  it('keeps the data variant so data-driven tests do not overwrite each other', () => {
+    expect(testId('@regression TC-06 [scroll-deep]: cart lists exactly the chosen products')).toBe('TC-06 [scroll-deep]');
+    expect(testId('@smoke TC-01: a valid form opens Products')).toBe('TC-01');
+  });
+});
+
+describe('AttemptTracker', () => {
+  it('counts earlier attempts of the same test, so a pass after a failure is labelled flaky', () => {
+    const t = new AttemptTracker();
+    expect(t.next('TC-06 [a]')).toBe(0);
+    expect(t.next('TC-06 [a]')).toBe(1);
+    expect(t.next('TC-06 [b]')).toBe(0);
   });
 });

@@ -61,6 +61,17 @@ describe('findHealable', () => {
     expect(loadFingerprints(file)['form.shopButton']?.resourceId).toBe(`${PKG}btnLetsShop`);
   });
 
+  it('learns an element once per run, from its first sighting (later state changes do not overwrite it)', async () => {
+    const file = path.join(mkdtempSync(path.join(tmpdir(), 'learn-')), 'fp.json');
+    const learned = new Set<string>();
+    const port = new FakePort(v1Xml);
+    const c = ctx({ build: 'v1', learn: true, fingerprintsPath: file, fingerprints: {}, learnedThisRun: learned });
+    await findHealable(port, spec, c);
+    port.xml = v1Xml.replace(`text="Let's  Shop"`, 'text="ADDED"');
+    await findHealable(port, spec, c);
+    expect(loadFingerprints(file)['form.shopButton']?.text).toBe("Let's  Shop");
+  });
+
   it('learns through a relative xpath locator too', async () => {
     const file = path.join(mkdtempSync(path.join(tmpdir(), 'learn-')), 'fp.json');
     const btnSpec: ElementSpec = { name: 'form.anyButton', locators: [{ using: 'xpath', value: '//android.widget.Button' }] };

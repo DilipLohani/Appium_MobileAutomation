@@ -21,24 +21,28 @@ const rows = [
 describe('renderSummary', () => {
   const lines = renderSummary(rows).split('\n');
 
-  it('prints a header with build, each test id and result', () => {
-    expect(lines[0]).toMatch(/^build\s+TC-01\s+TC-02\s+TC-03\s+result$/);
+  it('prints one column per build', () => {
+    expect(lines[0]).toMatch(/^test\s+v1\s+v2-drift\s+v3-bug$/);
   });
 
-  it('shows v1 as baseline when everything passed without heals', () => {
-    expect(lines[1]).toMatch(/^v1\s+pass\s+pass\s+pass\s+baseline$/);
+  it('prints one row per test with its label on each build', () => {
+    expect(lines[1]).toMatch(/^TC-01\s+pass\s+healed\s+pass$/);
+    expect(lines[3]).toMatch(/^TC-03\s+pass\s+needs-review\s+BUG\?$/);
   });
 
-  it('shows heals and items handed to the agent for v2', () => {
-    expect(lines[2]).toMatch(/^v2-drift\s+healed\s+healed\s+needs-review\s+5 heals, 1 for agent review$/);
+  it('ends with a verdict per build', () => {
+    const verdicts = lines.slice(-3);
+    expect(verdicts[0]).toBe('v1: baseline');
+    expect(verdicts[1]).toBe('v2-drift: 5 heals, 1 for agent review');
+    expect(verdicts[2]).toBe('v3-bug: 2 likely bugs, 0 heals');
   });
 
-  it('shows likely bugs and zero heals for v3', () => {
-    expect(lines[3]).toMatch(/^v3-bug\s+pass\s+BUG\?\s+BUG\?\s+2 likely bugs, 0 heals$/);
-  });
-
-  it('marks a missing result as "-"', () => {
-    const out = renderSummary([{ build: 'v1', results: [{ test: 'TC-01', label: 'passed', heals: 0 }] }]);
-    expect(out.split('\n')[0]).toMatch(/^build\s+TC-01\s+result$/);
+  it('marks a missing result as "-" and sorts data-driven ids naturally', () => {
+    const out = renderSummary([
+      { build: 'v1', results: [{ test: 'TC-10', label: 'passed', heals: 0 }, { test: 'TC-02 [b]', label: 'passed', heals: 0 }] },
+      { build: 'v3-bug', results: [{ test: 'TC-10', label: 'likely-bug', heals: 0 }] },
+    ]).split('\n');
+    expect(out[1]).toMatch(/^TC-02 \[b\]\s+pass\s+-$/);
+    expect(out[2]).toMatch(/^TC-10\s+pass\s+BUG\?$/);
   });
 });

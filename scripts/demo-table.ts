@@ -32,19 +32,24 @@ function verdict(row: SummaryRow): string {
   return parts.join(', ');
 }
 
+/** One row per test, one column per build, then a verdict line per build. */
 export function renderSummary(rows: SummaryRow[]): string {
-  const tests = [...new Set(rows.flatMap((r) => r.results.map((x) => x.test)))].sort();
+  const tests = [...new Set(rows.flatMap((r) => r.results.map((x) => x.test)))].sort((a, b) =>
+    a.localeCompare(b, 'en', { numeric: true }),
+  );
+  const first = Math.max(6, ...tests.map((t) => t.length + 2));
   const pad = (s: string, w: number) => s.padEnd(w);
-  const header = [pad('build', 10), ...tests.map((t) => pad(t, 14)), 'result'].join('');
-  const lines = rows.map((row) =>
+  const header = [pad('test', first), ...rows.map((r) => pad(r.build, 14))].join('').trimEnd();
+  const lines = tests.map((t) =>
     [
-      pad(row.build, 10),
-      ...tests.map((t) => {
+      pad(t, first),
+      ...rows.map((row) => {
         const o = row.results.find((x) => x.test === t);
         return pad(o ? CELL[o.label] : '-', 14);
       }),
-      verdict(row),
-    ].join(''),
+    ]
+      .join('')
+      .trimEnd(),
   );
-  return [header, ...lines].join('\n');
+  return [header, ...lines, '', ...rows.map((r) => `${r.build}: ${verdict(r)}`)].join('\n');
 }

@@ -3,14 +3,13 @@
  * UiAutomator2 page source the way a real app change would, and reports where the
  * mutated element ended up (`truthXpath`) — or `null` when no correct match exists.
  */
-import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { XMLBuilder, XMLParser } from 'fast-xml-parser';
 import { REPO_ROOT } from '../src/config/index.js';
 import { parsePageSource } from '../src/healing/page-source.js';
-import { decide, rankCandidates } from '../src/healing/scorer.js';
 import { loadFingerprints } from '../src/healing/store.js';
-import { loadHealingConfig, type Fingerprint } from '../src/healing/types.js';
+import type { Fingerprint } from '../src/healing/types.js';
+import { baselineTargets } from './fixtures.js';
 
 export const OPERATORS = [
   'rename-id',
@@ -211,29 +210,6 @@ export function applyOperator(xml: string, targetXpath: string, op: Operator, rn
   return { xml: marked.replace(` ${TRUTH}="1"`, ''), truthXpath };
 }
 
-/** Elements captured on screens that are not fixtures (the terms dialog). */
-const NOT_ON_FIXTURE_SCREENS = new Set(['cart.termsClose']);
-
-interface Target {
-  element: string;
-  screen: string;
-  xml: string;
-  xpath: string;
-}
-
-function defaultTargets(fingerprints: Record<string, Fingerprint>, fixtureDir: string): Target[] {
-  const cfg = loadHealingConfig();
-  return Object.entries(fingerprints)
-    .filter(([name]) => !NOT_ON_FIXTURE_SCREENS.has(name))
-    .map(([element, fp]) => {
-      const screen = element.split('.')[0]!;
-      const xml = readFileSync(path.join(fixtureDir, `${screen}.xml`), 'utf8');
-      const d = decide(rankCandidates(fp, parsePageSource(xml), cfg.weights), cfg.thresholds);
-      if (d.kind !== 'healed') throw new Error(`Baseline fingerprint ${element} does not resolve on its v1 screen`);
-      return { element, screen, xml, xpath: d.best.node.xpath };
-    });
-}
-
 export function generateMutants(opts: {
   seed: number;
   count: number;
@@ -242,7 +218,7 @@ export function generateMutants(opts: {
   fixtureDir?: string;
 }): Mutant[] {
   const rng = mulberry32(opts.seed);
-  const targets = defaultTargets(opts.fingerprints ?? loadFingerprints(), opts.fixtureDir ?? path.join(REPO_ROOT, 'tests', 'fixtures', 'v1'));
+  const targets = baselineTargets(opts.fingerprints ?? loadFingerprints(), opts.fixtureDir ?? path.join(REPO_ROOT, 'tests', 'fixtures', 'v1'));
   const out: Mutant[] = [];
   for (let i = 0; i < opts.count; i++) {
     const t = pick(rng, targets);

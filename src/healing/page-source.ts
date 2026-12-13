@@ -29,7 +29,9 @@ export function parsePageSource(xml: string): UiNode[] {
     const tagCounts = new Map<string, number>();
     const classCounts = new Map<string, number>();
     const attrsOf = (c: OrderedNode) => c[':@'] ?? {};
-    const texts = elements.map((c) => attrsOf(c).text ?? '');
+    // Text inputs hold user data (or a hint), not screen structure: they are not sibling context.
+    const isInput = (c: OrderedNode) => /EditText|AutoCompleteTextView/.test(attrsOf(c).class ?? tagOf(c)!);
+    const texts = elements.map((c) => (isInput(c) ? '' : (attrsOf(c).text ?? '')));
 
     elements.forEach((child, i) => {
       const tag = tagOf(child)!;

@@ -34,7 +34,8 @@ export const CATEGORIES: { name: string; matchedStatuses: string[]; messageRegex
   },
 ];
 
-export const testId = (title: string): string => /TC-\d+/.exec(title)?.[0] ?? title;
+/** "TC-06 [scroll-deep]" for a data-driven test, "TC-01" otherwise. */
+export const testId = (title: string): string => /TC-\d+(?: \[[^\]]+\])?/.exec(title)?.[0] ?? title;
 
 type AllureResult = { name: string; labels: { name: string; value: string }[] };
 
@@ -88,4 +89,19 @@ export function outlineBounds(pngBase64: string, b: Bounds, thickness = 6): stri
 /** Number of distinct elements healed in a test (retry attempts heal the same elements again). */
 export function countHeals(events: { element: string; decision: string }[]): number {
   return new Set(events.filter((e) => e.decision === 'healed').map((e) => e.element)).size;
+}
+
+/**
+ * Counts attempts per test within a worker. WebdriverIO's `result.retries` does not reflect Mocha
+ * retries (it reports 0), so the hook asks this tracker how many attempts came before.
+ */
+export class AttemptTracker {
+  private readonly seen = new Map<string, number>();
+
+  /** Returns the number of earlier attempts of `test` and records this one. */
+  next(test: string): number {
+    const before = this.seen.get(test) ?? 0;
+    this.seen.set(test, before + 1);
+    return before;
+  }
 }

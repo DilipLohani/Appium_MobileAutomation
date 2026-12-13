@@ -12,6 +12,7 @@ const build = getAppBuild();
 export const healLog = new HealLog(build);
 const fingerprints = loadFingerprints();
 const config = loadHealingConfig();
+const learnedThisRun = new Set<string>();
 let current: FinderContext | undefined;
 
 async function reportHeal(e: HealEvent, png: string, node: UiNode): Promise<void> {
@@ -22,7 +23,7 @@ async function reportHeal(e: HealEvent, png: string, node: UiNode): Promise<void
 }
 
 export function startTest(title: string): void {
-  current = { build, learn: process.env.LEARN === '1', test: title, config, fingerprints, log: healLog, onHeal: reportHeal };
+  current = { build, learn: process.env.LEARN === '1', test: title, config, fingerprints, log: healLog, learnedThisRun, onHeal: reportHeal };
 }
 
 /** Declare a healable element: logical name + known locators (oldest first; new builds are appended). */

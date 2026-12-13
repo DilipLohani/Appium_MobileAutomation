@@ -17,7 +17,8 @@
       "Please read our terms of conditions"
     ],
     "siblingIndex": 0,
-    "learnedFrom": "v1"
+    "learnedFrom": "v1",
+    "repeated": false
   },
   "cart.proceedButton": {
     "name": "cart.proceedButton",
@@ -37,7 +38,8 @@
       "Please read our terms of conditions"
     ],
     "siblingIndex": 0,
-    "learnedFrom": "v1"
+    "learnedFrom": "v1",
+    "repeated": false
   },
   "cart.terms": {
     "name": "cart.terms",
@@ -57,7 +59,8 @@
       "Visit to the website to complete purchase"
     ],
     "siblingIndex": 0,
-    "learnedFrom": "v1"
+    "learnedFrom": "v1",
+    "repeated": false
   },
   "cart.termsClose": {
     "name": "cart.termsClose",
@@ -74,7 +77,8 @@
     "parentClass": "android.widget.LinearLayout",
     "siblingTexts": [],
     "siblingIndex": 0,
-    "learnedFrom": "v1"
+    "learnedFrom": "v1",
+    "repeated": false
   },
   "cart.title": {
     "name": "cart.title",
@@ -91,26 +95,8 @@
     "parentClass": "android.widget.RelativeLayout",
     "siblingTexts": [],
     "siblingIndex": 0,
-    "learnedFrom": "v1"
-  },
-  "cart.total": {
-    "name": "cart.total",
-    "className": "android.widget.TextView",
-    "resourceId": "com.androidsample.generalstore:id/totalAmountLbl",
-    "text": "$ 280.97",
-    "contentDesc": "",
-    "bounds": {
-      "x1": 527,
-      "y1": 1803,
-      "x2": 672,
-      "y2": 1854
-    },
-    "parentClass": "android.widget.LinearLayout",
-    "siblingTexts": [
-      "Total Purchase Amount:  "
-    ],
-    "siblingIndex": 1,
-    "learnedFrom": "v1"
+    "learnedFrom": "v1",
+    "repeated": false
   },
   "form.countryDropdown": {
     "name": "form.countryDropdown",
@@ -128,12 +114,12 @@
     "siblingTexts": [
       "Select the country where you want to shop",
       "Your Name",
-      "Test Shopper",
       "Gender",
       "Let's  Shop"
     ],
     "siblingIndex": 0,
-    "learnedFrom": "v1"
+    "learnedFrom": "v1",
+    "repeated": false
   },
   "form.femaleOption": {
     "name": "form.femaleOption",
@@ -152,7 +138,28 @@
       "Male"
     ],
     "siblingIndex": 1,
-    "learnedFrom": "v1"
+    "learnedFrom": "v1",
+    "repeated": false
+  },
+  "form.maleOption": {
+    "name": "form.maleOption",
+    "className": "android.widget.RadioButton",
+    "resourceId": "com.androidsample.generalstore:id/radioMale",
+    "text": "Male",
+    "contentDesc": "",
+    "bounds": {
+      "x1": 142,
+      "y1": 1176,
+      "x2": 307,
+      "y2": 1260
+    },
+    "parentClass": "android.widget.RadioGroup",
+    "siblingTexts": [
+      "Female"
+    ],
+    "siblingIndex": 0,
+    "learnedFrom": "v1",
+    "repeated": false
   },
   "form.nameField": {
     "name": "form.nameField",
@@ -174,7 +181,8 @@
       "Let's  Shop"
     ],
     "siblingIndex": 0,
-    "learnedFrom": "v1"
+    "learnedFrom": "v1",
+    "repeated": false
   },
   "form.shopButton": {
     "name": "form.shopButton",
@@ -192,14 +200,14 @@
     "siblingTexts": [
       "Select the country where you want to shop",
       "Your Name",
-      "Test Shopper",
       "Gender"
     ],
     "siblingIndex": 0,
-    "learnedFrom": "v1"
+    "learnedFrom": "v1",
+    "repeated": false
   },
-  "products.addToCart[0]": {
-    "name": "products.addToCart[0]",
+  "products.addToCart[Air Jordan 4 Retro]": {
+    "name": "products.addToCart[Air Jordan 4 Retro]",
     "className": "android.widget.TextView",
     "resourceId": "com.androidsample.generalstore:id/productAddCart",
     "text": "ADD TO CART",
@@ -215,26 +223,128 @@
       "$160.97"
     ],
     "siblingIndex": 1,
-    "learnedFrom": "v1"
+    "learnedFrom": "v1",
+    "repeated": true
   },
-  "products.addToCart[1]": {
-    "name": "products.addToCart[1]",
+  "products.addToCart[Air Jordan 9 Retro]": {
+    "name": "products.addToCart[Air Jordan 9 Retro]",
     "className": "android.widget.TextView",
     "resourceId": "com.androidsample.generalstore:id/productAddCart",
     "text": "ADD TO CART",
     "contentDesc": "",
     "bounds": {
       "x1": 540,
-      "y1": 1702,
+      "y1": 1540,
       "x2": 1007,
-      "y2": 1738
+      "y2": 1576
     },
     "parentClass": "android.widget.LinearLayout",
     "siblingTexts": [
-      "$120.0"
+      "$170.97"
     ],
     "siblingIndex": 1,
-    "learnedFrom": "v1"
+    "learnedFrom": "v1",
+    "repeated": true
+  },
+  "products.addToCart[Converse All Star]": {
+    "name": "products.addToCart[Converse All Star]",
+    "className": "android.widget.TextView",
+    "resourceId": "com.androidsample.generalstore:id/productAddCart",
+    "text": "ADD TO CART",
+    "contentDesc": "",
+    "bounds": {
+      "x1": 540,
+      "y1": 1594,
+      "x2": 1007,
+      "y2": 1630
+    },
+    "parentClass": "android.widget.LinearLayout",
+    "siblingTexts": [
+      "$55.0"
+    ],
+    "siblingIndex": 1,
+    "learnedFrom": "v1",
+    "repeated": true
+  },
+  "products.addToCart[Jordan 6 Rings]": {
+    "name": "products.addToCart[Jordan 6 Rings]",
+    "className": "android.widget.TextView",
+    "resourceId": "com.androidsample.generalstore:id/productAddCart",
+    "text": "ADD TO CART",
+    "contentDesc": "",
+    "bounds": {
+      "x1": 540,
+      "y1": 1486,
+      "x2": 1007,
+      "y2": 1522
+    },
+    "parentClass": "android.widget.LinearLayout",
+    "siblingTexts": [
+      "$165.0"
+    ],
+    "siblingIndex": 1,
+    "learnedFrom": "v1",
+    "repeated": true
+  },
+  "products.addToCart[LeBron Soldier 12]": {
+    "name": "products.addToCart[LeBron Soldier 12]",
+    "className": "android.widget.TextView",
+    "resourceId": "com.androidsample.generalstore:id/productAddCart",
+    "text": "ADD TO CART",
+    "contentDesc": "",
+    "bounds": {
+      "x1": 540,
+      "y1": 2208,
+      "x2": 1007,
+      "y2": 2244
+    },
+    "parentClass": "android.widget.LinearLayout",
+    "siblingTexts": [
+      "$130.0"
+    ],
+    "siblingIndex": 1,
+    "learnedFrom": "v1",
+    "repeated": true
+  },
+  "products.addToCart[Nike SFB Jungle]": {
+    "name": "products.addToCart[Nike SFB Jungle]",
+    "className": "android.widget.TextView",
+    "resourceId": "com.androidsample.generalstore:id/productAddCart",
+    "text": "ADD TO CART",
+    "contentDesc": "",
+    "bounds": {
+      "x1": 540,
+      "y1": 2225,
+      "x2": 1007,
+      "y2": 2261
+    },
+    "parentClass": "android.widget.LinearLayout",
+    "siblingTexts": [
+      "$116.97"
+    ],
+    "siblingIndex": 1,
+    "learnedFrom": "v1",
+    "repeated": true
+  },
+  "products.addToCart[PG 3]": {
+    "name": "products.addToCart[PG 3]",
+    "className": "android.widget.TextView",
+    "resourceId": "com.androidsample.generalstore:id/productAddCart",
+    "text": "ADD TO CART",
+    "contentDesc": "",
+    "bounds": {
+      "x1": 540,
+      "y1": 2154,
+      "x2": 1007,
+      "y2": 2190
+    },
+    "parentClass": "android.widget.LinearLayout",
+    "siblingTexts": [
+      "$110.0"
+    ],
+    "siblingIndex": 1,
+    "learnedFrom": "v1",
+    "repeated": true
   },
   "products.cartButton": {
     "name": "products.cartButton",
@@ -249,11 +359,28 @@
       "y2": 181
     },
     "parentClass": "android.widget.FrameLayout",
-    "siblingTexts": [
-      "2"
-    ],
+    "siblingTexts": [],
     "siblingIndex": 0,
-    "learnedFrom": "v1"
+    "learnedFrom": "v1",
+    "repeated": false
+  },
+  "products.list": {
+    "name": "products.list",
+    "className": "android.support.v7.widget.RecyclerView",
+    "resourceId": "com.androidsample.generalstore:id/rvProductList",
+    "text": "",
+    "contentDesc": "",
+    "bounds": {
+      "x1": 0,
+      "y1": 210,
+      "x2": 1080,
+      "y2": 2337
+    },
+    "parentClass": "android.widget.FrameLayout",
+    "siblingTexts": [],
+    "siblingIndex": 0,
+    "learnedFrom": "v1",
+    "repeated": false
   },
   "products.title": {
     "name": "products.title",
@@ -270,6 +397,7 @@
     "parentClass": "android.widget.RelativeLayout",
     "siblingTexts": [],
     "siblingIndex": 0,
-    "learnedFrom": "v1"
+    "learnedFrom": "v1",
+    "repeated": false
   }
 }

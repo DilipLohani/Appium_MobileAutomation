@@ -32,6 +32,16 @@ describe('parsePageSource', () => {
     expect(male.siblingTexts).not.toContain('Male');
   });
 
+  it('leaves text-input values out of sibling texts (they are user data, not screen structure)', () => {
+    const xml = `<hierarchy><android.widget.LinearLayout class="android.widget.LinearLayout">
+      <android.widget.TextView class="android.widget.TextView" text="Your Name" />
+      <android.widget.EditText class="android.widget.EditText" text="Test Shopper" />
+      <android.widget.Spinner class="android.widget.Spinner" text="" />
+    </android.widget.LinearLayout></hierarchy>`;
+    const spinner = parsePageSource(xml).find((n) => n.className === 'android.widget.Spinner')!;
+    expect(spinner.siblingTexts).toEqual(['Your Name']);
+  });
+
   it('builds an absolute indexed xpath for each node', () => {
     const female = nodes.find((n) => n.text === 'Female')!;
     expect(female.xpath).toBe(

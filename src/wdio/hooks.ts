@@ -4,7 +4,7 @@ import path from 'node:path';
 import allureReporter from '@wdio/allure-reporter';
 import { REPO_ROOT, type AppBuild } from '../config/index.js';
 import { classifyError, labelResult } from '../healing/labels.js';
-import { annotateAllureResults, countHeals, testId, writeCategories, type TestOutcome } from './allure-results.js';
+import { AttemptTracker, annotateAllureResults, countHeals, testId, writeCategories, type TestOutcome } from './allure-results.js';
 
 export const APP_PACKAGE = 'com.androidsample.generalstore';
 export const reportsDir = (build: AppBuild) => path.join(REPO_ROOT, 'reports', build);
@@ -34,15 +34,17 @@ export function prepare(build: AppBuild): void {
   }
 }
 
+const attempts = new AttemptTracker();
+
 /** Worker: label the finished test, attach evidence, record the outcome. */
 export async function recordTest(
   build: AppBuild,
   title: string,
-  result: { passed: boolean; error?: unknown; retries?: { attempts: number } },
+  result: { passed: boolean; error?: unknown },
   heals: import('../healing/heal-log.js').HealEvent[],
 ): Promise<void> {
   const failure = result.passed ? undefined : classifyError(result.error);
-  const label = labelResult({ passed: result.passed, attempts: result.retries?.attempts ?? 0, heals, failure });
+  const label = labelResult({ passed: result.passed, attempts: attempts.next(testId(title)), heals, failure });
   if (!result.passed) {
     allureReporter.addAttachment('failure-screen.png', Buffer.from(await browser.takeScreenshot(), 'base64'), 'image/png');
     if (heals.length) allureReporter.addAttachment('heal-events.json', JSON.stringify(heals, null, 2), 'application/json');

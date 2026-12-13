@@ -24,6 +24,8 @@ export interface FinderContext {
   fingerprints: Record<string, Fingerprint>;
   log: HealLog;
   fingerprintsPath?: string;
+  /** Elements already learned in this run: the first sighting wins (an element's state can change later, e.g. "ADDED TO CART"). */
+  learnedThisRun?: Set<string>;
   onHeal?: (e: HealEvent, png: string, node: UiNode) => Promise<void>;
 }
 
@@ -53,13 +55,14 @@ export async function findHealable<E>(
     const timeout = i === 0 ? (opts.timeoutMs ?? FIRST_LOCATOR_TIMEOUT_MS) : OTHER_LOCATOR_TIMEOUT_MS;
     const el = await port.find(locator, timeout);
     if (!el) continue;
-    if (ctx.learn) {
+    if (ctx.learn && !ctx.learnedThisRun?.has(spec.name)) {
       const nodes = parsePageSource(await port.pageSource());
       const node = nodeForLocator(locator, nodes) ?? (await port.nodeOf(el, nodes));
       if (node) {
         const fp = fingerprintFromNode(spec.name, node, ctx.build, nodes, { volatileText: spec.volatileText });
         saveFingerprint(fp, { build: ctx.build, learn: true, path: ctx.fingerprintsPath });
         ctx.fingerprints[spec.name] = fp;
+        ctx.learnedThisRun?.add(spec.name);
       }
     }
     if (requireUsable) await assertUsable(port, el, spec.name);
