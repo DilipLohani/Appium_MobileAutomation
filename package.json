@@ -14,7 +14,7 @@
     "builds": "bash scripts/make-drift-builds.sh",
     "demo": "tsx scripts/demo.ts",
     "bench": "tsx benchmark/run.ts",
-    "bench:device": "tsx benchmark/on-device.ts",
+    "bench:diagnose": "tsx benchmark/diagnose.ts",
     "allure": "tsx scripts/allure.ts",
     "capture": "wdio run wdio.conf.ts --spec scripts/capture-fixtures.e2e.ts"
   },
