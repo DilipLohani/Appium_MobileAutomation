@@ -41,6 +41,8 @@ export type Attr = (typeof ATTRS)[number];
 export type Fingerprint = Omit<UiNode, 'enabled' | 'displayed' | 'xpath'> & {
   name: string;
   learnedFrom: AppBuild;
+  /** Another element on the baseline screen had the same class, id and text (a list item). */
+  repeated?: boolean;
 };
 
 export type LocatorUsing = 'id' | 'accessibility id' | 'xpath' | '-android uiautomator';

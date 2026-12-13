@@ -15,6 +15,9 @@ export type HealDecision =
 /** Minimum lead the best candidate needs over the runner-up to be healed. */
 export const TIE_MARGIN = 0.05;
 
+/** List items look alike; without their row context (sibling texts) a match is never confident. */
+export const REPEATED_WITHOUT_CONTEXT_FACTOR = 0.75;
+
 export function scoreNode(fp: Fingerprint, node: UiNode, weights: HealingConfig['weights']): ScoredCandidate {
   const evidence: Partial<Record<Attr, number>> = {};
   let weighted = 0;
@@ -27,7 +30,8 @@ export function scoreNode(fp: Fingerprint, node: UiNode, weights: HealingConfig[
     totalWeight += weights[attr];
   }
   const hasIdentity = IDENTITY_ATTRS.some((a) => evidence[a] !== undefined);
-  const score = !hasIdentity || totalWeight === 0 ? 0 : weighted / totalWeight;
+  let score = !hasIdentity || totalWeight === 0 ? 0 : weighted / totalWeight;
+  if (fp.repeated && (evidence.siblingTexts ?? 0) < 1) score *= REPEATED_WITHOUT_CONTEXT_FACTOR;
   return { node, score, evidence };
 }
 

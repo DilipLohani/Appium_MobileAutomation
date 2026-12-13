@@ -27,6 +27,13 @@ describe('classifyError', () => {
     const jestLike = Object.assign(new Error('expect(received).toBe(expected)'), { matcherResult: { pass: false } });
     expect(classifyError(jestLike)).toBe('assertion');
   });
+  it('classifies a serialised heal error by its code, not its wording', () => {
+    const suspect = Object.assign(new Error('Element "x" could not be matched confidently [heal:suspect]'), { name: 'ElementNotHealedError' });
+    const missing = Object.assign(new Error('Element "x" is gone [heal:not-found]'), { name: 'ElementNotHealedError' });
+    expect(classifyError(suspect)).toBe('suspect');
+    expect(classifyError(missing)).toBe('not-found');
+    expect(new ElementNotHealedError('x', { kind: 'suspect', top: [] }).message).toContain('[heal:suspect]');
+  });
   it('maps anything else to other', () => {
     expect(classifyError(new Error('socket hang up'))).toBe('other');
   });

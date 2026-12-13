@@ -2,10 +2,20 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { LearnOnNonBaselineError, fingerprintFromNode, loadFingerprints, saveFingerprint } from '../../src/healing/store.js';
-import { PKG, handmade } from './helpers/nodes.js';
+import { PKG, handmade, node } from './helpers/nodes.js';
 
 const shop = handmade('form.xml').find((n) => n.resourceId === `${PKG}btnLetsShop`)!;
 const tmpFile = () => path.join(mkdtempSync(path.join(tmpdir(), 'fp-')), 'fingerprints.json');
+
+describe('fingerprintFromNode', () => {
+  it('marks an element as repeated when another node on screen has the same class, id and text', () => {
+    const a = node({ resourceId: `${PKG}add`, text: 'ADD', xpath: '/a[1]' });
+    const b = node({ resourceId: `${PKG}add`, text: 'ADD', xpath: '/a[2]' });
+    const c = node({ resourceId: `${PKG}other`, text: 'X', xpath: '/a[3]' });
+    expect(fingerprintFromNode('p.add[0]', a, 'v1', [a, b, c]).repeated).toBe(true);
+    expect(fingerprintFromNode('p.other', c, 'v1', [a, b, c]).repeated).toBe(false);
+  });
+});
 
 describe('fingerprint store', () => {
   it('returns an empty map when the file does not exist', () => {

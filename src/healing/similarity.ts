@@ -58,12 +58,14 @@ function simpleClass(c: string): string {
 
 export function attributeSimilarity(attr: Attr, fp: Fingerprint, node: UiNode): number | null {
   switch (attr) {
+    // A label the baseline never had (newly added id / content-desc) is no evidence either way;
+    // a label the baseline had and the candidate lacks is a mismatch.
     case 'resourceId':
-      return stringSimilarity(fp.resourceId, node.resourceId, true);
+      return fp.resourceId ? stringSimilarity(fp.resourceId, node.resourceId, true) : null;
     case 'text':
       return stringSimilarity(fp.text, node.text);
     case 'contentDesc':
-      return stringSimilarity(fp.contentDesc, node.contentDesc);
+      return fp.contentDesc ? stringSimilarity(fp.contentDesc, node.contentDesc) : null;
     case 'className':
       if (!fp.className && !node.className) return null;
       return fp.className === node.className ? 1 : stringSimilarity(simpleClass(fp.className), simpleClass(node.className)) ?? 0;

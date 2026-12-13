@@ -40,6 +40,32 @@ describe('scoring and heal decision', () => {
     expect(attributeSimilarity('text', fp(a), node({ text: 'Hello' }))).toBe(0);
   });
 
+  it('treats a newly added content-desc or id as no evidence, but a removed one as a mismatch', () => {
+    const plain = fp(node({ text: 'Buy' }));
+    expect(attributeSimilarity('contentDesc', plain, node({ text: 'Buy', contentDesc: 'Buy now' }))).toBeNull();
+    expect(attributeSimilarity('resourceId', plain, node({ text: 'Buy', resourceId: `${PKG}buy` }))).toBeNull();
+    const labelled = fp(node({ text: 'Buy', contentDesc: 'Buy now' }));
+    expect(attributeSimilarity('contentDesc', labelled, node({ text: 'Buy' }))).toBe(0);
+  });
+
+  it('never heals a repeated list item to a row whose context differs', () => {
+    const row = (i: number, price: string) =>
+      node({
+        resourceId: `${PKG}productAddCart`,
+        text: 'ADD TO CART',
+        siblingTexts: [price],
+        siblingIndex: 1,
+        bounds: { x1: 600, y1: 300 + i * 600, x2: 1000, y2: 400 + i * 600 },
+        xpath: `/hierarchy/row[${i + 1}]/item[2]`,
+      });
+    const target = { ...fp(row(0, '$160.97')), repeated: true };
+    // The target row is gone; only the neighbour (different price) remains.
+    const decision = decide(rankCandidates(target, [row(1, '$120.0')], weights), thresholds);
+    expect(decision.kind).not.toBe('healed');
+    // Same row, still there with its own price → heals.
+    expect(decide(rankCandidates(target, [row(0, '$160.97'), row(1, '$120.0')], weights), thresholds).kind).toBe('healed');
+  });
+
   it('gives zero score to blank views that only match on position/class', () => {
     const [blankA, blankB] = nodes.filter((n) => n.className === 'android.view.View');
     expect(scoreNode(fp(blankA!), blankB!, weights).score).toBe(0);

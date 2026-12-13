@@ -11,8 +11,8 @@ export class ElementNotHealedError extends Error {
   ) {
     super(
       decision.kind === 'suspect'
-        ? `Element "${element}" not found; a similar element exists but confidence is too low to heal (needs review).`
-        : `Element "${element}" not found and no similar element on screen.`,
+        ? `Element "${element}" not found; a similar element exists but confidence is too low to heal (needs review). [heal:suspect]`
+        : `Element "${element}" not found and no similar element on screen. [heal:not-found]`,
     );
     this.name = 'ElementNotHealedError';
   }
@@ -32,7 +32,8 @@ export function classifyError(err: unknown): FailureKind {
   if (err instanceof ElementNotHealedError) return err.decision.kind === 'suspect' ? 'suspect' : 'not-found';
   if (err instanceof ElementUnusableError) return 'element-unusable';
   if (err instanceof Error) {
-    if (err.name === 'ElementNotHealedError') return /needs review/.test(err.message) ? 'suspect' : 'not-found';
+    // Errors that crossed a process boundary lose their class; the code in the message survives.
+    if (err.name === 'ElementNotHealedError') return err.message.includes('[heal:suspect]') ? 'suspect' : 'not-found';
     if (err.name === 'ElementUnusableError') return 'element-unusable';
     if (err.name.includes('AssertionError') || 'matcherResult' in err) return 'assertion';
   }

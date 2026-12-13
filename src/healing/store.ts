@@ -17,9 +17,16 @@ export function loadFingerprints(file: string = DEFAULT_FINGERPRINTS): Record<st
   return JSON.parse(readFileSync(file, 'utf8')) as Record<string, Fingerprint>;
 }
 
-export function fingerprintFromNode(name: string, node: UiNode, build: AppBuild): Fingerprint {
+/** `screen` (all nodes on the baseline screen) lets the fingerprint record whether the element is a repeated list item. */
+export function fingerprintFromNode(name: string, node: UiNode, build: AppBuild, screen?: UiNode[]): Fingerprint {
   const { enabled: _e, displayed: _d, xpath: _x, ...rest } = node;
-  return { name, ...rest, learnedFrom: build };
+  const fp: Fingerprint = { name, ...rest, learnedFrom: build };
+  if (screen) {
+    fp.repeated = screen.some(
+      (n) => n.xpath !== node.xpath && n.className === node.className && n.resourceId === node.resourceId && n.text === node.text,
+    );
+  }
+  return fp;
 }
 
 export function saveFingerprint(fp: Fingerprint, opts: { build: AppBuild; learn: boolean; path?: string }): void {
