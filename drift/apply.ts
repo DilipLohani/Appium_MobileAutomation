@@ -13,7 +13,8 @@ export type Mutation =
   | { op: 'rename-id'; from: string; to: string; note: string }
   | { op: 'set-attr'; layout: string; id: string; attr: string; value: string; note: string }
   | { op: 'wrap'; layout: string; id: string; with: string; note: string }
-  | { op: 'replace-smali-string'; from: string; to: string; note: string };
+  | { op: 'replace-smali-string'; from: string; to: string; note: string }
+  | { op: 'replace-smali-float'; from: number; to: number; note: string };
 
 export interface MutationSpec {
   variant: string;
@@ -41,6 +42,22 @@ function layoutDirs(root: string): string[] {
     .filter((d) => d === 'layout' || d.startsWith('layout-'))
     .map((d) => path.join(res, d));
 }
+
+function smaliFiles(root: string): string[] {
+  return readdirSync(root)
+    .filter((d) => d.startsWith('smali'))
+    .flatMap((d) => walk(path.join(root, d), (x) => x.endsWith('.smali')));
+}
+
+/** IEEE-754 single-precision bits of `n`, as an unsigned int. */
+function floatBits(n: number): number {
+  const view = new DataView(new ArrayBuffer(4));
+  view.setFloat32(0, n);
+  return view.getUint32(0);
+}
+
+/** Java's Float.toString for the values used here ("55.0", "160.97"); smali writes it as a comment. */
+const javaFloat = (n: number) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
 
 /** Replace in a file; returns true if anything changed. */
 function edit(file: string, fn: (text: string) => string): boolean {
@@ -126,13 +143,24 @@ function applyOne(root: string, m: Mutation): string[] {
     }
     case 'replace-smali-string': {
       const re = new RegExp(`(const-string(?:/jumbo)? \\w+, )"${escapeRe(m.from)}"`, 'g');
-      const smaliDirs = readdirSync(root)
-        .filter((d) => d.startsWith('smali'))
-        .map((d) => path.join(root, d));
-      for (const f of smaliDirs.flatMap((d) => walk(d, (x) => x.endsWith('.smali')))) {
+      for (const f of smaliFiles(root)) {
         if (edit(f, (t) => t.replace(re, `$1"${m.to}"`))) changed.push(f);
       }
       if (changed.length === 0) throw new Error(`replace-smali-string: "${m.from}" not found in smali`);
+      return changed;
+    }
+    case 'replace-smali-float': {
+      // e.g. `const/high16 v6, 0x425c0000    # 55.0f` — a float literal and smali's comment showing its value.
+      const re = new RegExp(`const(?:/high16)? (\\w+), 0x[0-9a-f]+(\\s+)# ${escapeRe(javaFloat(m.from))}f$`, 'gm');
+      const files = smaliFiles(root);
+      const hits = files.reduce((n, f) => n + (readFileSync(f, 'utf8').match(re)?.length ?? 0), 0);
+      if (hits === 0) throw new Error(`replace-smali-float: ${m.from} not found in smali`);
+      if (hits > 1) throw new Error(`replace-smali-float: ${m.from} appears in ${hits} places; refusing an ambiguous change`);
+      const bits = floatBits(m.to);
+      const literal = (bits & 0xffff) === 0 ? `const/high16 $1, 0x${bits.toString(16)}` : `const $1, 0x${bits.toString(16)}`;
+      for (const f of files) {
+        if (edit(f, (t) => t.replace(re, `${literal}$2# ${javaFloat(m.to)}f`))) changed.push(f);
+      }
       return changed;
     }
   }

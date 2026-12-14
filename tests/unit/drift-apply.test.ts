@@ -62,4 +62,26 @@ describe('applyMutations', () => {
       applyMutations(dir, { variant: 't', mutations: [{ op: 'replace-smali-string', from: 'missing', to: 'x', note: 'n' }] }),
     ).toThrow(/missing/);
   });
+
+  it('replace-smali-float rewrites a float constant (bits and comment)', () => {
+    const dir = tree();
+    applyMutations(dir, {
+      variant: 't',
+      mutations: [
+        { op: 'replace-smali-float', from: 55, to: 65, note: 'n' },
+        { op: 'replace-smali-float', from: 160.97, to: 161.5, note: 'n' },
+      ],
+    });
+    const smali = read(dir, 'smali/com/x/Main.smali');
+    expect(smali).toContain('const/high16 v6, 0x42820000    # 65.0f');
+    expect(smali).toContain('const v5, 0x43218000    # 161.5f');
+    expect(smali).not.toContain('# 55.0f');
+  });
+
+  it('replace-smali-float throws when the value is absent or ambiguous', () => {
+    const run = (from: number) => () =>
+      applyMutations(tree(), { variant: 't', mutations: [{ op: 'replace-smali-float', from, to: 1, note: 'n' }] });
+    expect(run(99)).toThrow(/not found/);
+    expect(run(110)).toThrow(/2 places/);
+  });
 });
