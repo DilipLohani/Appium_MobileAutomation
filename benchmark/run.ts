@@ -1,7 +1,8 @@
 /**
  * Healing benchmark (offline, no device).
- *   npm run bench -- [--seed 42] [--count 300] [--max-ops 2] [--sweep] [--write-config] [--gate]
+ *   npm run bench -- [--seed 42] [--holdout-seed 7] [--count 300] [--max-ops 2] [--sweep] [--write-config] [--gate]
  *
+ * --holdout-seed  a second, independent sample reported with the same thresholds (shows they are not tuned to one sample)
  * --sweep         try heal thresholds 0.60..0.95 and pick the best one under the false-heal cap
  * --write-config  write the picked thresholds to config/healing.json (with the history file that justified them)
  * --gate          exit 1 if the false-heal rate with the current config is above the cap (CI)
@@ -25,6 +26,7 @@ const num = (name: string, def: number) => {
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
 const seed = num('seed', 42);
+const holdoutSeed = num('holdout-seed', 7);
 const count = num('count', 300);
 const maxOps = num('max-ops', 2) === 1 ? 1 : 2;
 const fingerprints = loadFingerprints();
@@ -62,6 +64,12 @@ if (flag('sweep')) {
   console.log(`\nPicked heal ≥ ${picked.heal} (suspect ≥ ${picked.suspect}): recall ${pct(picked.metrics.recall)}, false-heal ${pct(picked.metrics.falseHealRate)}`);
 }
 
+const finalConfig = picked && flag('write-config') ? { ...config, thresholds: { heal: picked.heal, suspect: picked.suspect } } : config;
+const holdout = evaluate(generateMutants({ seed: holdoutSeed, count, maxOpsPerMutant: maxOps }), fingerprints, finalConfig);
+console.log(
+  `\nHeld-out seed ${holdoutSeed} at heal ≥ ${finalConfig.thresholds.heal}: precision ${pct(holdout.precision)}, recall ${pct(holdout.recall)}, false-heal ${pct(holdout.falseHealRate)}`,
+);
+
 let sha = 'nogit';
 try {
   sha = execSync('git rev-parse --short HEAD', { cwd: REPO_ROOT }).toString().trim();
@@ -70,7 +78,6 @@ try {
 }
 const date = new Date().toISOString().slice(0, 10);
 const historyFile = path.join(REPO_ROOT, 'benchmark', 'history', `${date}-${sha}-seed${seed}.json`);
-const strip = (m: Metrics) => m;
 mkdirSync(path.dirname(historyFile), { recursive: true });
 writeFileSync(
   historyFile,
@@ -83,9 +90,10 @@ writeFileSync(
       maxOpsPerMutant: maxOps,
       falseHealCap: FALSE_HEAL_CAP,
       thresholds: config.thresholds,
-      metrics: strip(current),
+      metrics: current,
       sweep: sweepRows.map((r) => ({ heal: r.heal, precision: r.metrics.precision, recall: r.metrics.recall, falseHealRate: r.metrics.falseHealRate })),
       picked: picked && { heal: picked.heal, suspect: picked.suspect, recall: picked.metrics.recall, falseHealRate: picked.metrics.falseHealRate },
+      holdout: { seed: holdoutSeed, thresholds: finalConfig.thresholds, precision: holdout.precision, recall: holdout.recall, falseHealRate: holdout.falseHealRate },
     },
     null,
     2,

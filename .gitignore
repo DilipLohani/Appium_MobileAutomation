@@ -1,6 +1,7 @@
 node_modules/
 builds/
-reports/
+reports/*
+!reports/bugs/
 coverage/
 .apktool-work/
 *.keystore
