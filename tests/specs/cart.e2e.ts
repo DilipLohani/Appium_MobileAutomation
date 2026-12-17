@@ -4,16 +4,15 @@ import { baskets, catalogue, expectedItems, shopper, sumToCent } from '../data/i
 
 describe('Cart', () => {
   for (const basket of baskets) {
-    it(`@regression TC-06 [${basket.id}]: cart lists exactly the chosen products at catalogue prices`, async () => {
+    it(`@regression TC-06 [${basket.id}]: cart lists exactly the chosen products at catalogue prices and totals them to the cent`, async () => {
       await fillForm(shopper);
       await addProducts(basket.items);
-      expect(await cartPage.items()).toEqual(expectedItems(basket.items));
-    });
-
-    it(`@regression TC-07 [${basket.id}]: cart total equals the catalogue sum to the cent`, async () => {
-      await fillForm(shopper);
-      await addProducts(basket.items);
-      expect(await cartPage.displayedTotal()).toBe(sumToCent(expectedItems(basket.items)));
+      const expected = expectedItems(basket.items);
+      // One comparison, so a wrong price and a wrong total show up in the same failure.
+      expect({ items: await cartPage.items(), total: await cartPage.displayedTotal() }).toEqual({
+        items: expected,
+        total: sumToCent(expected),
+      });
     });
   }
 

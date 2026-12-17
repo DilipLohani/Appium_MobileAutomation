@@ -92,9 +92,10 @@ the app's 10 products and prices, never from the screen.
 | TC-03 | Gender options are exclusive; the chosen country is shown |
 | TC-04 | Opening an empty cart → "Please add some product at first" |
 | TC-05 | Add toggles to "ADDED TO CART" and the counter to 1; tapping again removes it |
-| TC-06 [3 baskets] | The cart lists exactly the chosen products at catalogue prices, including ones you have to scroll to |
-| TC-07 [3 baskets] | The cart total equals the catalogue sum to the cent |
+| TC-06 [3 baskets] | The cart lists exactly the chosen products at catalogue prices, including ones you have to scroll to, and the total equals their sum to the cent |
 | TC-08 | The terms dialog opens and closes; consent + proceed opens the website |
+
+TC-07 was merged into TC-06 (same basket, same steps); its ID is not reused.
 
 The behaviour the tests rely on was observed on the app first; see [docs/app-map.md](docs/app-map.md).
 
