@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { evaluate, pickThresholds, type Metrics, type Mutant } from '../../benchmark/run-lib.js';
+import { evaluate, pickThresholds, sweep, type Metrics, type Mutant } from '../../benchmark/run-lib.js';
 import { parsePageSource } from '../../src/healing/page-source.js';
 import { loadHealingConfig } from '../../src/healing/types.js';
 import { PKG, fp } from './helpers/nodes.js';
@@ -57,5 +57,11 @@ describe('pickThresholds', () => {
       0.02,
     );
     expect(picked.heal).toBe(0.75);
+  });
+
+  it('sweep reports suspect thresholds without floating-point noise', () => {
+    const cfg = loadHealingConfig();
+    const rows = sweep([], {}, { ...cfg, thresholds: { heal: 0.8, suspect: 0.55 } }, [0.6]);
+    expect(rows[0]!.suspect).toBe(0.55);
   });
 });

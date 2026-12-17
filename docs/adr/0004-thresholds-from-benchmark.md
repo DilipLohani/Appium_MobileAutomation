@@ -1,6 +1,6 @@
 # ADR 0004 — Thresholds come from the benchmark, not from guesses
 
-Status: accepted (2026-12-01, amended 2026-12-13)
+Status: accepted (2026-12-01, amended 2026-12-13, 2026-12-17)
 
 ## Context
 A heal threshold trades recall (drift healed) against false heals (the wrong
@@ -16,6 +16,9 @@ rate is ≤ 2%. `--write-config` writes it to `config/healing.json` with a point
 to the history file. A held-out seed is reported alongside, to show the number
 is not tuned to one sample. CI runs `--gate`, which fails if the committed
 config exceeds the cap.
+
+Each run uses 3,000 mutants. With 300, the calibration sample showed a 1.0%
+false-heal rate and the held-out one 2.3%, too noisy to judge a 2% cap.
 
 ## Consequences
 The README's numbers are reproducible from a commit. Changing the scorer means

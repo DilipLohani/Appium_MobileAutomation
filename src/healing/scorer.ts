@@ -5,6 +5,8 @@ export interface ScoredCandidate {
   node: UiNode;
   score: number;
   evidence: Partial<Record<Attr, number>>;
+  /** Why this candidate must not be healed automatically, whatever its score. */
+  refuse?: 'every-label-changed' | 'different-row';
 }
 
 export type HealDecision =
@@ -15,8 +17,18 @@ export type HealDecision =
 /** Minimum lead the best candidate needs over the runner-up to be healed. */
 export const TIE_MARGIN = 0.05;
 
-/** List items look alike; without their row context (sibling texts) a match is never confident. */
+/** List items look alike; a match without their row context (sibling texts) ranks lower and is never healed. */
 export const REPEATED_WITHOUT_CONTEXT_FACTOR = 0.75;
+
+/**
+ * True when the element had two or more labels (id, text, content-desc) and none of them survived.
+ * What is left is position and type, which says "something is here", not "this is the same element".
+ * An element with a single label is exempt: otherwise a plain id rename could never heal.
+ */
+function everyLabelChanged(evidence: ScoredCandidate['evidence']): boolean {
+  const labels = IDENTITY_ATTRS.map((a) => evidence[a]).filter((s) => s !== undefined);
+  return labels.length >= 2 && labels.every((s) => s < 1);
+}
 
 export function scoreNode(fp: Fingerprint, node: UiNode, weights: HealingConfig['weights']): ScoredCandidate {
   const evidence: Partial<Record<Attr, number>> = {};
@@ -31,8 +43,10 @@ export function scoreNode(fp: Fingerprint, node: UiNode, weights: HealingConfig[
   }
   const hasIdentity = IDENTITY_ATTRS.some((a) => evidence[a] !== undefined);
   let score = !hasIdentity || totalWeight === 0 ? 0 : weighted / totalWeight;
-  if (fp.repeated && (evidence.siblingTexts ?? 0) < 1) score *= REPEATED_WITHOUT_CONTEXT_FACTOR;
-  return { node, score, evidence };
+  const differentRow = Boolean(fp.repeated) && (evidence.siblingTexts ?? 0) < 1;
+  if (differentRow) score *= REPEATED_WITHOUT_CONTEXT_FACTOR;
+  const refuse = differentRow ? 'different-row' : everyLabelChanged(evidence) ? 'every-label-changed' : undefined;
+  return { node, score, evidence, ...(refuse && { refuse }) };
 }
 
 export function rankCandidates(fp: Fingerprint, nodes: UiNode[], weights: HealingConfig['weights']): ScoredCandidate[] {
@@ -44,7 +58,7 @@ export function decide(ranked: ScoredCandidate[], t: HealingConfig['thresholds']
   const best = ranked[0];
   if (!best) return { kind: 'not-found', top };
   const lead = best.score - (ranked[1]?.score ?? 0);
-  if (best.score >= t.heal && lead > TIE_MARGIN) return { kind: 'healed', best };
+  if (best.score >= t.heal && lead > TIE_MARGIN && !best.refuse) return { kind: 'healed', best };
   if (best.score >= t.suspect) return { kind: 'suspect', top };
   return { kind: 'not-found', top };
 }

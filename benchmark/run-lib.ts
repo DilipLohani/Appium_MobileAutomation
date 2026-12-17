@@ -67,7 +67,7 @@ export function sweep(
   grid: number[],
 ): SweepResult[] {
   return grid.map((heal) => {
-    const thresholds = { heal, suspect: Math.min(config.thresholds.suspect, heal - 0.05) };
+    const thresholds = { heal, suspect: Math.min(config.thresholds.suspect, Math.round((heal - 0.05) * 1000) / 1000) };
     return { heal, suspect: thresholds.suspect, metrics: evaluate(mutants, fingerprints, { ...config, thresholds }) };
   });
 }

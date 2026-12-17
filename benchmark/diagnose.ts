@@ -6,7 +6,7 @@ import { generateMutants } from './operators.js';
 const fps = loadFingerprints(); const cfg = loadHealingConfig();
 /** npm run bench:diagnose -- [wrong|missed] — list benchmark mutants the healer got wrong or missed, with per-attribute evidence. */
 const want = process.argv[2] ?? 'wrong';
-for (const m of generateMutants({ seed: 42, count: 300, maxOpsPerMutant: 2 })) {
+for (const m of generateMutants({ seed: 42, count: 3000, maxOpsPerMutant: 2 })) {
   const nodes = parsePageSource(m.xml);
   const ranked = rankCandidates(fps[m.element]!, nodes, cfg.weights);
   const d = decide(ranked, cfg.thresholds);

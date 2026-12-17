@@ -1,6 +1,6 @@
 # ADR 0002 — Weighted attribute fingerprints
 
-Status: accepted (2026-12-01, amended 2026-12-13)
+Status: accepted (2026-12-01, amended 2026-12-13, 2026-12-17)
 
 ## Context
 A locator is one attribute. When it breaks, we need to tell "the same element,
@@ -16,8 +16,12 @@ per-attribute similarities (`config/healing.json`), with these rules:
 - **Asymmetric labels:** an id or content-desc the baseline never had is no
   evidence; one it had and lost is a mismatch.
 - **List items** (`repeated`: same class/id/text elsewhere on screen) need their
-  row context (sibling texts) or their score is cut by 25%, so they cannot heal
-  onto the neighbouring row.
+  row context (sibling texts): without it their score is cut by 25% and they are
+  never healed, so they cannot land on the neighbouring row at any threshold.
+- **No surviving label, no heal:** if an element had two or more labels (id, text,
+  content-desc) and all of them changed, it is *needs review* whatever its score.
+  Found on the real v2 screens: with the id and label of every add button changed,
+  "PG 3" matched another product's button because both cost $110.
 - **Value texts** (`volatileText`, e.g. the cart total) are not identity.
 - **Learn once per run:** the first sighting wins, so state changes later in the
   run ("ADDED TO CART") don't overwrite the baseline.

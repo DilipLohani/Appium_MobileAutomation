@@ -1,9 +1,9 @@
 /**
  * Healing benchmark (offline, no device).
- *   npm run bench -- [--seed 42] [--holdout-seed 7] [--count 300] [--max-ops 2] [--sweep] [--write-config] [--gate]
+ *   npm run bench -- [--seed 42] [--holdout-seed 7] [--count 3000] [--max-ops 2] [--sweep] [--write-config] [--gate]
  *
  * --holdout-seed  a second, independent sample reported with the same thresholds (shows they are not tuned to one sample)
- * --sweep         try heal thresholds 0.60..0.95 and pick the best one under the false-heal cap
+ * --sweep         try heal thresholds 0.60..0.95, pick the best one under the false-heal cap, and save a history file
  * --write-config  write the picked thresholds to config/healing.json (with the history file that justified them)
  * --gate          exit 1 if the false-heal rate with the current config is above the cap (CI)
  */
@@ -27,7 +27,7 @@ const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
 const seed = num('seed', 42);
 const holdoutSeed = num('holdout-seed', 7);
-const count = num('count', 300);
+const count = num('count', 3000);
 const maxOps = num('max-ops', 2) === 1 ? 1 : 2;
 const fingerprints = loadFingerprints();
 const config = loadHealingConfig();
@@ -78,28 +78,31 @@ try {
 }
 const date = new Date().toISOString().slice(0, 10);
 const historyFile = path.join(REPO_ROOT, 'benchmark', 'history', `${date}-${sha}-seed${seed}.json`);
-mkdirSync(path.dirname(historyFile), { recursive: true });
-writeFileSync(
-  historyFile,
-  `${JSON.stringify(
-    {
-      date,
-      commit: sha,
-      seed,
-      count,
-      maxOpsPerMutant: maxOps,
-      falseHealCap: FALSE_HEAL_CAP,
-      thresholds: config.thresholds,
-      metrics: current,
-      sweep: sweepRows.map((r) => ({ heal: r.heal, precision: r.metrics.precision, recall: r.metrics.recall, falseHealRate: r.metrics.falseHealRate })),
-      picked: picked && { heal: picked.heal, suspect: picked.suspect, recall: picked.metrics.recall, falseHealRate: picked.metrics.falseHealRate },
-      holdout: { seed: holdoutSeed, thresholds: finalConfig.thresholds, precision: holdout.precision, recall: holdout.recall, falseHealRate: holdout.falseHealRate },
-    },
-    null,
-    2,
-  )}\n`,
-);
-console.log(`\nHistory: ${path.relative(REPO_ROOT, historyFile)}`);
+// Only a sweep is kept: a plain or --gate run must not overwrite the evidence behind the committed thresholds.
+if (flag('sweep')) {
+  mkdirSync(path.dirname(historyFile), { recursive: true });
+  writeFileSync(
+    historyFile,
+    `${JSON.stringify(
+      {
+        date,
+        commit: sha,
+        seed,
+        count,
+        maxOpsPerMutant: maxOps,
+        falseHealCap: FALSE_HEAL_CAP,
+        thresholds: config.thresholds,
+        metrics: current,
+        sweep: sweepRows.map((r) => ({ heal: r.heal, precision: r.metrics.precision, recall: r.metrics.recall, falseHealRate: r.metrics.falseHealRate })),
+        picked: picked && { heal: picked.heal, suspect: picked.suspect, recall: picked.metrics.recall, falseHealRate: picked.metrics.falseHealRate },
+        holdout: { seed: holdoutSeed, thresholds: finalConfig.thresholds, precision: holdout.precision, recall: holdout.recall, falseHealRate: holdout.falseHealRate },
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  console.log(`\nHistory: ${path.relative(REPO_ROOT, historyFile)}`);
+}
 
 if (flag('write-config') && picked) {
   const next = { ...config, thresholds: { heal: picked.heal, suspect: picked.suspect }, calibratedBy: path.relative(REPO_ROOT, historyFile) };

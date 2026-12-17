@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { REPO_ROOT } from '../../src/config/index.js';
 import { locatorForNode, parsePageSource } from '../../src/healing/page-source.js';
 import { loadHealingConfig } from '../../src/healing/types.js';
 
@@ -67,7 +68,10 @@ describe('locatorForNode', () => {
 describe('loadHealingConfig', () => {
   it('reads thresholds and weights from config/healing.json', () => {
     const cfg = loadHealingConfig();
-    expect(cfg.thresholds).toEqual({ heal: 0.8, suspect: 0.55 });
+    // The thresholds are whatever the sweep picked in the history file the config points at: no hand edits.
+    const history = JSON.parse(readFileSync(path.join(REPO_ROOT, cfg.calibratedBy!), 'utf8'));
+    expect(cfg.thresholds).toEqual({ heal: history.picked.heal, suspect: history.picked.suspect });
+    expect(history.picked.falseHealRate).toBeLessThanOrEqual(history.falseHealCap);
     const sum = Object.values(cfg.weights).reduce((a, b) => a + b, 0);
     expect(sum).toBeCloseTo(1, 5);
   });

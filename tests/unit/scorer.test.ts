@@ -34,6 +34,19 @@ describe('scoring and heal decision', () => {
     expect(decide(ranked, thresholds).kind).toBe('suspect');
   });
 
+  it('refuses even a high score when every label the element had has changed', () => {
+    const drifted = replace(shop, { resourceId: `${PKG}btnLetsShop2`, text: "Let's Shop now" });
+    const ranked = rankCandidates(shopFp, drifted, weights);
+    expect(ranked[0]!.score).toBeGreaterThanOrEqual(0.8);
+    expect(decide(ranked, { heal: 0.6, suspect: 0.5 }).kind).toBe('suspect');
+  });
+
+  it('still heals a renamed element whose id was its only label', () => {
+    const list = node({ className: 'android.widget.ListView', resourceId: `${PKG}productList` });
+    const ranked = rankCandidates(fp(list), [{ ...list, resourceId: `${PKG}productGrid` }], weights);
+    expect(decide(ranked, { heal: 0.6, suspect: 0.5 }).kind).toBe('healed');
+  });
+
   it('treats empty-vs-empty attributes as no evidence', () => {
     const a = node({ text: '' });
     expect(attributeSimilarity('text', fp(a), node({ text: '' }))).toBeNull();
