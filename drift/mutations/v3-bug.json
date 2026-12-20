@@ -3,6 +3,7 @@
   "mutations": [
     { "op": "replace-smali-string", "from": "Please enter your name", "to": "Please enter you name", "note": "BUG: typo in the empty-name validation toast" },
     { "op": "set-attr", "layout": "activity_cart", "id": "btnProceed", "attr": "android:enabled", "value": "false", "note": "BUG: checkout button ships disabled, purchase cannot be completed" },
-    { "op": "replace-smali-float", "from": 55, "to": 65, "note": "BUG: Converse All Star is listed at $65 instead of $55 (the cart total still adds up, only the catalogue check catches it)" }
+    { "op": "replace-smali-float", "from": 55, "to": 65, "note": "BUG: Converse All Star is listed at $65 instead of $55 (the cart total still adds up, only the catalogue check catches it)" },
+    { "op": "add-label", "layouts": ["activity_main", "activity_all_products", "activity_cart"], "text": "BUILD v3-bug", "note": "Demo only: shows which build is running (not drift)" }
   ]
 }

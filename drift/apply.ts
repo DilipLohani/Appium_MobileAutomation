@@ -14,7 +14,9 @@ export type Mutation =
   | { op: 'set-attr'; layout: string; id: string; attr: string; value: string; note: string }
   | { op: 'wrap'; layout: string; id: string; with: string; note: string }
   | { op: 'replace-smali-string'; from: string; to: string; note: string }
-  | { op: 'replace-smali-float'; from: number; to: number; note: string };
+  | { op: 'replace-smali-float'; from: number; to: number; note: string }
+  /** Demo only: a small read-only label naming the build, on top of each listed screen. */
+  | { op: 'add-label'; layouts: string[]; text: string; note: string };
 
 export interface MutationSpec {
   variant: string;
@@ -92,6 +94,25 @@ function elementSpan(xml: string, id: string): [number, number] | null {
   throw new Error(`Unclosed <${tag}> for id ${id}`);
 }
 
+/**
+ * The build label: no id, not clickable or focusable. Centred, hanging from the app bar's bottom
+ * edge, below the title: top-right covered the products screen's cart icon, and bottom-left covered
+ * the cart's Proceed button. At rest it sits over empty space on every screen.
+ */
+const buildLabel = (text: string) =>
+  `<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|center_horizontal"` +
+  ` android:layout_marginTop="44.0dp" android:padding="4.0dp" android:elevation="16.0dp"` +
+  ` android:background="#99000000" android:textColor="#ffffffff" android:textSize="11.0sp"` +
+  ` android:clickable="false" android:focusable="false" android:text="${text}" />`;
+
+/** Inserts `child` as the last child of the document's root element. */
+function appendToRoot(xml: string, child: string): string {
+  const root = /<([\w.]+)[\s>]/.exec(xml.replace(/^<\?xml[^>]*\?>/, ''))?.[1];
+  const close = root ? xml.lastIndexOf(`</${root}>`) : -1;
+  if (close < 0) throw new Error('add-label: layout root has no closing tag');
+  return `${xml.slice(0, close)}    ${child}\n${xml.slice(close)}`;
+}
+
 function applyOne(root: string, m: Mutation): string[] {
   const changed: string[] = [];
   switch (m.op) {
@@ -160,6 +181,14 @@ function applyOne(root: string, m: Mutation): string[] {
       const literal = (bits & 0xffff) === 0 ? `const/high16 $1, 0x${bits.toString(16)}` : `const $1, 0x${bits.toString(16)}`;
       for (const f of files) {
         if (edit(f, (t) => t.replace(re, `${literal}$2# ${javaFloat(m.to)}f`))) changed.push(f);
+      }
+      return changed;
+    }
+    case 'add-label': {
+      for (const layout of m.layouts) {
+        const files = layoutFiles(root, layout);
+        if (files.length === 0) throw new Error(`add-label: layout "${layout}" not found`);
+        for (const f of files) if (edit(f, (xml) => appendToRoot(xml, buildLabel(m.text)))) changed.push(f);
       }
       return changed;
     }

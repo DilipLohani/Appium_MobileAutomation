@@ -84,4 +84,23 @@ describe('applyMutations', () => {
     expect(run(99)).toThrow(/not found/);
     expect(run(110)).toThrow(/2 places/);
   });
+
+  it('add-label appends a TextView as the root\'s last child', () => {
+    const dir = tree();
+    applyMutations(dir, { variant: 't', mutations: [{ op: 'add-label', layouts: ['activity_cart'], text: 'BUILD v2-drift', note: 'label' }] });
+    const xml = read(dir, 'res/layout/activity_cart.xml');
+    const label = /<TextView[^>]*android:text="BUILD v2-drift"[^>]*\/>\s*<\/LinearLayout>\s*$/.exec(xml);
+    expect(label).not.toBeNull();
+    expect(label![0]).not.toContain('android:id');
+    expect(label![0]).toContain('android:clickable="false"');
+    expect(label![0]).toContain('android:focusable="false"');
+    expect(xml.match(/<TextView/g)).toHaveLength(1);
+  });
+
+  it('add-label throws for a missing layout', () => {
+    expect(() =>
+      applyMutations(tree(), { variant: 't', mutations: [{ op: 'add-label', layouts: ['activity_cart', 'nope'], text: 'X', note: 'n' }] }),
+    ).toThrow(/add-label: layout "nope" not found/);
+  });
 });
+
