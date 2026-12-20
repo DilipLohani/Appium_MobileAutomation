@@ -40,6 +40,15 @@ async function assertUsable<E>(port: DriverPort<E>, el: E, name: string): Promis
   if (!enabled) throw new ElementUnusableError(name, 'disabled');
 }
 
+/** Run an evidence hook; a failure to save evidence never changes a test's outcome. */
+async function safely(hook: string, run: () => Promise<void>): Promise<void> {
+  try {
+    await run();
+  } catch (err) {
+    console.warn(`[healing] ${hook}: evidence not saved (${err instanceof Error ? err.message : String(err)})`);
+  }
+}
+
 function candidateList(top: ScoredCandidate[], nodes: UiNode[]): HealCandidate[] {
   return top.map((c) => ({ locator: locatorForNode(c.node, nodes), score: c.score, bounds: c.node.bounds }));
 }
@@ -51,8 +60,9 @@ async function refuse<E>(
   decision: Exclude<HealDecision, { kind: 'healed' }>,
 ): Promise<never> {
   ctx.log.record(event);
-  if (ctx.onRefuse && decision.top.length > 0) {
-    await ctx.onRefuse(event, await port.screenshot(), decision.top.map((c) => c.node));
+  const onRefuse = ctx.onRefuse;
+  if (onRefuse && decision.top.length > 0) {
+    await safely('onRefuse', async () => onRefuse(event, await port.screenshot(), decision.top.map((c) => c.node)));
   }
   throw new ElementNotHealedError(event.element, decision);
 }
@@ -122,7 +132,8 @@ export async function findHealable<E>(
     candidates: candidateList(ranked.slice(0, 3), nodes),
   };
   ctx.log.record(event);
-  if (ctx.onHeal) await ctx.onHeal(event, await port.screenshot(), decision.best.node);
+  const onHeal = ctx.onHeal;
+  if (onHeal) await safely('onHeal', async () => onHeal(event, await port.screenshot(), decision.best.node));
   if (requireUsable) await assertUsable(port, el, spec.name);
   return el;
 }

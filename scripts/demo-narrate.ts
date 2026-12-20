@@ -141,6 +141,21 @@ export function renderScene(scene: Scene, ctx: SceneContext, opts: { color?: boo
 export interface PreflightIo {
   adbDevices: () => string;
   apkExists: (file: string) => boolean;
+  /** True when something already listens on Appium's port (a leftover from an interrupted run). */
+  appiumPortInUse?: () => boolean;
+}
+
+/** Files a wdio run writes for a build; removed before each demo run so a run that never starts cannot show stale results. */
+export function runOutputs(build: AppBuild): string[] {
+  const dir = path.join(REPO_ROOT, 'reports', build);
+  return [path.join(dir, 'results.json'), path.join(dir, 'heal-report.json'), path.join(dir, 'evidence')];
+}
+
+/** Why a wdio run produced nothing to read (it never started, or was killed), else null. Test failures exit 1 and are not this. */
+export function runFailure(r: { error?: Error; status: number | null; signal: string | null }): string | null {
+  if (r.error) return `wdio did not start: ${r.error.message}`;
+  if (r.status === null) return `wdio was stopped by ${r.signal ?? 'a signal'}`;
+  return null;
 }
 
 /** An error message when the demo cannot run (no device, no APK), else null. Fails in seconds, not after an Appium timeout. */
@@ -159,5 +174,8 @@ export function preflight(build: AppBuild, io: PreflightIo): string | null {
     apk = path.join(REPO_ROOT, build === 'v1' ? 'apps/General-Store.apk' : `builds/general-store-${build}.apk`);
   }
   if (!io.apkExists(apk)) return `${rel(apk)} is missing. Run \`npm run builds\` first.`;
+  if (io.appiumPortInUse?.()) {
+    return 'Appium is already running on port 4723 (left over from an interrupted run). Stop it: `lsof -ti tcp:4723 | xargs kill`';
+  }
   return null;
 }

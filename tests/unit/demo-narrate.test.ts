@@ -1,5 +1,6 @@
+import path from 'node:path';
 import type { Mutation } from '../../drift/apply.js';
-import { preflight, renderScene, type SceneRun } from '../../scripts/demo-narrate.js';
+import { preflight, renderScene, runFailure, runOutputs, type SceneRun } from '../../scripts/demo-narrate.js';
 import { SCENES } from '../../scripts/demo-scenes.js';
 import type { HealEvent } from '../../src/healing/heal-log.js';
 import type { KnownLocator } from '../../src/healing/types.js';
@@ -184,5 +185,26 @@ describe('preflight', () => {
 
   it('passes when the device and APK are there', () => {
     expect(preflight('v2-drift', { adbDevices: () => 'List of devices attached\nemulator-5554\tdevice\n', apkExists: apk })).toBeNull();
+  });
+});
+
+describe('runner safety', () => {
+  const ready = 'List of devices attached\nemulator-5554\tdevice\n';
+  it('preflight names a leftover Appium on port 4723 and how to stop it', () => {
+    const err = preflight('v2-drift', { adbDevices: () => ready, apkExists: () => true, appiumPortInUse: () => true });
+    expect(err).toMatch(/4723/);
+    expect(err).toMatch(/lsof -ti tcp:4723 \| xargs kill/);
+  });
+
+  it('runFailure reports a wdio that never started or was killed, not ordinary test failures', () => {
+    expect(runFailure({ error: new Error('spawn npx ENOENT'), status: null, signal: null })).toMatch(/ENOENT/);
+    expect(runFailure({ status: null, signal: 'SIGINT' })).toMatch(/SIGINT/);
+    expect(runFailure({ status: 1, signal: null })).toBeNull();
+    expect(runFailure({ status: 0, signal: null })).toBeNull();
+  });
+
+  it('runOutputs lists the files a run writes, so stale ones are removed before it starts', () => {
+    const files = runOutputs('v2-drift').map((f) => f.split(path.sep).slice(-3).join('/'));
+    expect(files).toEqual(['reports/v2-drift/results.json', 'reports/v2-drift/heal-report.json', 'reports/v2-drift/evidence']);
   });
 });

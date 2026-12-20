@@ -12,12 +12,18 @@ import { REPO_ROOT, type AppBuild } from '../src/config/index.js';
 import { healReportPath, type HealEvent } from '../src/healing/heal-log.js';
 import { evidencePath, testId } from '../src/wdio/allure-results.js';
 import { readOutcomes, reportsDir } from '../src/wdio/hooks.js';
-import { preflight, renderScene, type SceneContext, type SceneRun } from './demo-narrate.js';
+import { preflight, renderScene, runFailure, runOutputs, type SceneContext, type SceneRun } from './demo-narrate.js';
 import { SCENES, grepFor, type Scene } from './demo-scenes.js';
 
 const color = Boolean(process.stdout.isTTY) && !process.env.NO_COLOR;
 const dim = (t: string) => (color ? `\x1b[2m${t}\x1b[0m` : t);
 const demoDir = path.join(REPO_ROOT, 'reports', 'demo');
+// Ctrl+C reaches wdio too (same process group). Staying alive lets wdio's own shutdown stop Appium,
+// instead of leaving it on port 4723 for the next run.
+let interrupted = false;
+process.on('SIGINT', () => {
+  interrupted = true;
+});
 const rel = (file: string) => path.relative(REPO_ROOT, file).split(path.sep).join('/');
 
 function readEvents(build: AppBuild, test: string): HealEvent[] {
@@ -40,12 +46,19 @@ function runScene(scene: Scene, skipAgentLocators: boolean, runIndex: number): S
   delete env.DEMO_SKIP_AGENT_LOCATORS;
   if (skipAgentLocators) env.DEMO_SKIP_AGENT_LOCATORS = '1';
   console.log(dim(`  ▶ running ${scene.test} on ${scene.build}${skipAgentLocators ? " without the /heal agent's locators" : ''}…`));
+  for (const file of runOutputs(scene.build)) rmSync(file, { recursive: true, force: true });
   const started = Date.now();
   const r = spawnSync('npx', ['wdio', 'run', 'wdio.conf.ts'], { cwd: REPO_ROOT, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const seconds = Math.round((Date.now() - started) / 1000);
   const log = path.join(demoDir, `scene-${scene.n}-run-${runIndex + 1}.log`);
   writeFileSync(log, `${r.stdout ?? ''}\n${r.stderr ?? ''}`);
   for (const line of (r.stdout ?? '').split('\n').filter((l) => /[✓✖]/.test(l))) console.log(dim(`    ${line.replace(/^\[[^\]]*\]\s*/, '').trim()}`));
+  if (interrupted) {
+    console.error('\n✖ Demo interrupted.');
+    process.exit(130);
+  }
+  const failure = runFailure(r);
+  if (failure) console.log(dim(`    (${failure} — wdio log: ${rel(log)})`));
   // Read now: the next run on this build wipes reports/<build>.
   const outcome = readOutcomes(scene.build).find((o) => o.test === scene.test);
   if (!outcome) console.log(dim(`    (no result written — wdio log: ${rel(log)})`));
@@ -81,6 +94,14 @@ function main(): number {
     const error = preflight(build, {
       adbDevices: () => execFileSync('adb', ['devices'], { encoding: 'utf8', timeout: 10_000 }),
       apkExists: existsSync,
+      appiumPortInUse: () => {
+        try {
+          execFileSync('lsof', ['-ti', 'tcp:4723', '-sTCP:LISTEN'], { encoding: 'utf8', timeout: 5_000 });
+          return true; // lsof exits 0 only when something listens
+        } catch {
+          return false;
+        }
+      },
     });
     if (error) {
       console.error(`✖ Cannot run the demo: ${error}`);

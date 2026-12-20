@@ -129,5 +129,19 @@ describe('findHealable', () => {
       expect(err).toBeInstanceOf(ElementNotHealedError);
       expect(calls).toEqual([{ png: 'cG5n', nodes: 3, reason: 'tie' }]); // top 3: two buttons + a layout
     });
+
+    it('an onRefuse hook that throws does not change the refusal', async () => {
+      const c = ctx({ onRefuse: async () => { throw new Error('disk full'); } });
+      const err = await findHealable(new FakePort(tieXml), spec, c).catch((e) => e);
+      expect(err).toBeInstanceOf(ElementNotHealedError);
+    });
+  });
+
+  it('an onHeal hook that throws does not fail the heal', async () => {
+    const drifted = v1Xml.replace('id/btnLetsShop', 'id/btnStartShopping');
+    const c = ctx({ onHeal: async () => { throw new Error('disk full'); } });
+    const el = await findHealable(new FakePort(drifted), spec, c);
+    expect(el.resourceId).toBe(`${PKG}btnStartShopping`);
+    expect(c.log.forTest('TC-01')[0]!.decision).toBe('healed');
   });
 });
