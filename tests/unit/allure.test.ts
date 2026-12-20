@@ -2,7 +2,16 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PNG } from 'pngjs';
-import { AttemptTracker, CATEGORIES, annotateAllureResults, outlineBounds, testId, writeCategories } from '../../src/wdio/allure-results.js';
+import {
+  AttemptTracker,
+  CATEGORIES,
+  annotateAllureResults,
+  evidencePath,
+  failureLine,
+  outlineBounds,
+  testId,
+  writeCategories,
+} from '../../src/wdio/allure-results.js';
 
 function resultFile(dir: string, name: string) {
   const file = path.join(dir, `${name.replace(/\W/g, '')}-result.json`);
@@ -49,6 +58,28 @@ describe('outlineBounds', () => {
     const px = (x: number, y: number) => Array.from(out.data.subarray((y * 20 + x) * 4, (y * 20 + x) * 4 + 3));
     expect(px(5, 10)).toEqual([255, 0, 0]);
     expect(px(10, 10)).toEqual([255, 255, 255]);
+  });
+
+  it('outlineBounds draws in the given colour', () => {
+    const png = new PNG({ width: 20, height: 20 });
+    png.data.fill(255);
+    const green: [number, number, number] = [0, 200, 80];
+    const out = PNG.sync.read(Buffer.from(outlineBounds(PNG.sync.write(png).toString('base64'), { x1: 5, y1: 5, x2: 15, y2: 15 }, 2, green), 'base64'));
+    expect(Array.from(out.data.subarray((10 * 20 + 5) * 4, (10 * 20 + 5) * 4 + 3))).toEqual(green);
+  });
+});
+
+describe('evidence files', () => {
+  it('evidencePath sanitises element names', () => {
+    const p = evidencePath('v3-bug', 'TC-06 [scroll-deep]: an item deep in the list', 'products.addToCart[Converse All Star]', 'refused');
+    expect(p).toMatch(/reports\/v3-bug\/evidence\/TC-06__scroll-deep_--products\.addToCart_Converse_All_Star_--refused\.png$/);
+  });
+
+  it('failureLine keeps the first line of the message, at most 160 chars', () => {
+    expect(failureLine(new Error('Expected $55.0\nReceived $65.0'))).toBe('Expected $55.0');
+    expect(failureLine(new Error('x'.repeat(300)))).toHaveLength(160);
+    expect(failureLine(undefined)).toBeUndefined();
+    expect(failureLine('plain string')).toBe('plain string');
   });
 });
 

@@ -1,6 +1,6 @@
 /**
  * Saves the page source of each screen the suite touches, for unit tests and the benchmark.
- *   APP_BUILD=v1 npm run capture        → tests/fixtures/v1/{form,products,products-scroll-N,cart,terms}.xml
+ *   APP_BUILD=v1 npm run capture        → tests/fixtures/v1/{form,products,products-scroll-N,cart,terms}.xml (+ .png, not for scroll-N)
  *   APP_BUILD=v2-drift npm run capture  → tests/fixtures/v2/...
  * Uses raw, drift-independent selectors on purpose (it must work on any build, without healing).
  */
@@ -14,6 +14,8 @@ const dir = path.join(REPO_ROOT, 'tests', 'fixtures', build.split('-')[0]!);
 const save = async (screen: string) => {
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, `${screen}.xml`), await browser.getPageSource());
+  // The "before" picture for the demo's before/after; scroll positions only need the XML.
+  if (!screen.startsWith('products-scroll')) writeFileSync(path.join(dir, `${screen}.png`), Buffer.from(await browser.takeScreenshot(), 'base64'));
 };
 const byText = (t: string) => $(`android=new UiSelector().textContains("${t}")`);
 const list = () => $('android.support.v7.widget.RecyclerView');

@@ -2,7 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { PNG } from 'pngjs';
-import type { AppBuild } from '../config/index.js';
+import { REPO_ROOT, type AppBuild } from '../config/index.js';
 import type { ResultLabel } from '../healing/labels.js';
 import type { Bounds } from '../healing/types.js';
 
@@ -10,6 +10,8 @@ export interface TestOutcome {
   test: string;
   label: ResultLabel;
   heals: number;
+  /** First line of the error message, max 160 chars; only when the test failed. */
+  failure?: string;
 }
 
 export const EPIC_FOR_LABEL: Record<ResultLabel, string> = {
@@ -62,15 +64,20 @@ export function writeCategories(dir: string): void {
   writeFileSync(path.join(dir, 'categories.json'), JSON.stringify(CATEGORIES, null, 2));
 }
 
-/** Returns a copy of the base64 PNG with a red rectangle drawn on `b`. */
-export function outlineBounds(pngBase64: string, b: Bounds, thickness = 6): string {
+export type Rgb = [number, number, number];
+export const RED: Rgb = [255, 0, 0];
+export const GREEN: Rgb = [0, 200, 80];
+export const AMBER: Rgb = [255, 170, 0];
+
+/** Returns a copy of the base64 PNG with a rectangle (red unless `rgb` is given) drawn on `b`. */
+export function outlineBounds(pngBase64: string, b: Bounds, thickness = 6, rgb: Rgb = RED): string {
   const png = PNG.sync.read(Buffer.from(pngBase64, 'base64'));
   const set = (x: number, y: number) => {
     if (x < 0 || y < 0 || x >= png.width || y >= png.height) return;
     const i = (y * png.width + x) * 4;
-    png.data[i] = 255;
-    png.data[i + 1] = 0;
-    png.data[i + 2] = 0;
+    png.data[i] = rgb[0];
+    png.data[i + 1] = rgb[1];
+    png.data[i + 2] = rgb[2];
     png.data[i + 3] = 255;
   };
   for (let t = 0; t < thickness; t++) {
@@ -84,6 +91,22 @@ export function outlineBounds(pngBase64: string, b: Bounds, thickness = 6): stri
     }
   }
   return PNG.sync.write(png).toString('base64');
+}
+
+const fileSafe = (s: string) => s.replace(/[[\]\s]/g, '_');
+
+/** reports/<build>/evidence/<testId>--<element>--<kind>.png, with brackets and spaces made file-safe. */
+export function evidencePath(build: AppBuild, test: string, element: string, kind: 'healed' | 'refused'): string {
+  return path.join(REPO_ROOT, 'reports', build, 'evidence', `${fileSafe(testId(test))}--${fileSafe(element)}--${kind}.png`);
+}
+
+export const FAILURE_LINE_MAX = 160;
+
+/** The first line of an error's message, at most FAILURE_LINE_MAX chars. */
+export function failureLine(error: unknown): string | undefined {
+  if (error === undefined || error === null) return undefined;
+  const message = error instanceof Error ? error.message : typeof error === 'object' && 'message' in error ? String(error.message) : String(error);
+  return message.split('\n')[0]!.trim().slice(0, FAILURE_LINE_MAX);
 }
 
 /** Number of distinct elements healed in a test (retry attempts heal the same elements again). */
