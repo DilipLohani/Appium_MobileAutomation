@@ -9,10 +9,20 @@ export interface ScoredCandidate {
   refuse?: 'every-label-changed' | 'different-row';
 }
 
+/** Why the healer did not heal. */
+export type RefuseReason =
+  | 'below-threshold'
+  | 'tie'
+  | 'every-label-changed'
+  | 'different-row'
+  | 'no-candidate'
+  /** The best candidate qualified, but its new locator found nothing on the device. */
+  | 'new-locator-not-found';
+
 export type HealDecision =
-  | { kind: 'healed'; best: ScoredCandidate }
-  | { kind: 'suspect'; top: ScoredCandidate[] }
-  | { kind: 'not-found'; top: ScoredCandidate[] };
+  | { kind: 'healed'; best: ScoredCandidate; runnerUp?: ScoredCandidate }
+  | { kind: 'suspect'; top: ScoredCandidate[]; reason: RefuseReason }
+  | { kind: 'not-found'; top: ScoredCandidate[]; reason: RefuseReason };
 
 /** Minimum lead the best candidate needs over the runner-up to be healed. */
 export const TIE_MARGIN = 0.05;
@@ -56,9 +66,14 @@ export function rankCandidates(fp: Fingerprint, nodes: UiNode[], weights: Healin
 export function decide(ranked: ScoredCandidate[], t: HealingConfig['thresholds']): HealDecision {
   const top = ranked.slice(0, 3);
   const best = ranked[0];
-  if (!best) return { kind: 'not-found', top };
-  const lead = best.score - (ranked[1]?.score ?? 0);
-  if (best.score >= t.heal && lead > TIE_MARGIN && !best.refuse) return { kind: 'healed', best };
-  if (best.score >= t.suspect) return { kind: 'suspect', top };
-  return { kind: 'not-found', top };
+  if (!best) return { kind: 'not-found', top, reason: 'no-candidate' };
+  const runnerUp = ranked[1];
+  const lead = best.score - (runnerUp?.score ?? 0);
+  if (best.score >= t.heal && lead > TIE_MARGIN && !best.refuse) {
+    return { kind: 'healed', best, ...(runnerUp && { runnerUp }) };
+  }
+  // Precedence when several apply: the refuse rule, then a tie, then a low score.
+  const reason: RefuseReason = best.refuse ?? (lead <= TIE_MARGIN ? 'tie' : 'below-threshold');
+  if (best.score >= t.suspect) return { kind: 'suspect', top, reason };
+  return { kind: 'not-found', top, reason };
 }

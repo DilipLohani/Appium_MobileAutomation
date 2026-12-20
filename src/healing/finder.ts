@@ -1,8 +1,8 @@
 import type { AppBuild } from '../config/index.js';
-import type { HealEvent, HealLog } from './heal-log.js';
+import type { HealCandidate, HealEvent, HealLog } from './heal-log.js';
 import { ElementNotHealedError, ElementUnusableError } from './labels.js';
 import { locatorForNode, nodeForLocator, parsePageSource } from './page-source.js';
-import { decide, rankCandidates, type ScoredCandidate } from './scorer.js';
+import { decide, rankCandidates, type HealDecision, type ScoredCandidate } from './scorer.js';
 import { LearnOnNonBaselineError, fingerprintFromNode, saveFingerprint } from './store.js';
 import type { ElementSpec, Fingerprint, HealingConfig, KnownLocator, UiNode } from './types.js';
 
@@ -27,6 +27,8 @@ export interface FinderContext {
   /** Elements already learned in this run: the first sighting wins (an element's state can change later, e.g. "ADDED TO CART"). */
   learnedThisRun?: Set<string>;
   onHeal?: (e: HealEvent, png: string, node: UiNode) => Promise<void>;
+  /** Called with the top candidates' nodes, best first, just before a refusal is thrown. */
+  onRefuse?: (e: HealEvent, png: string, nodes: UiNode[]) => Promise<void>;
 }
 
 export const FIRST_LOCATOR_TIMEOUT_MS = 10_000;
@@ -38,8 +40,21 @@ async function assertUsable<E>(port: DriverPort<E>, el: E, name: string): Promis
   if (!enabled) throw new ElementUnusableError(name, 'disabled');
 }
 
-function candidateList(top: ScoredCandidate[], nodes: UiNode[]) {
-  return top.map((c) => ({ locator: locatorForNode(c.node, nodes), score: c.score }));
+function candidateList(top: ScoredCandidate[], nodes: UiNode[]): HealCandidate[] {
+  return top.map((c) => ({ locator: locatorForNode(c.node, nodes), score: c.score, bounds: c.node.bounds }));
+}
+
+async function refuse<E>(
+  port: DriverPort<E>,
+  ctx: FinderContext,
+  event: HealEvent,
+  decision: Exclude<HealDecision, { kind: 'healed' }>,
+): Promise<never> {
+  ctx.log.record(event);
+  if (ctx.onRefuse && decision.top.length > 0) {
+    await ctx.onRefuse(event, await port.screenshot(), decision.top.map((c) => c.node));
+  }
+  throw new ElementNotHealedError(event.element, decision);
 }
 
 export async function findHealable<E>(
@@ -78,25 +93,25 @@ export async function findHealable<E>(
     at: new Date().toISOString(),
   };
   if (!fp) {
-    const decision = { kind: 'not-found' as const, top: [] };
-    ctx.log.record({ ...base, decision: 'not-found' });
-    throw new ElementNotHealedError(spec.name, decision);
+    const decision = { kind: 'not-found' as const, top: [], reason: 'no-candidate' as const };
+    return refuse(port, ctx, { ...base, decision: 'not-found', reason: 'no-candidate' }, decision);
   }
 
   const nodes = parsePageSource(await port.pageSource());
-  const decision = decide(rankCandidates(fp, nodes, ctx.config.weights), ctx.config.thresholds);
+  const ranked = rankCandidates(fp, nodes, ctx.config.weights);
+  const decision = decide(ranked, ctx.config.thresholds);
 
   if (decision.kind !== 'healed') {
-    ctx.log.record({ ...base, decision: decision.kind, candidates: candidateList(decision.top, nodes) });
-    throw new ElementNotHealedError(spec.name, decision);
+    const event: HealEvent = { ...base, decision: decision.kind, reason: decision.reason, candidates: candidateList(decision.top, nodes) };
+    return refuse(port, ctx, event, decision);
   }
 
   const newLocator = locatorForNode(decision.best.node, nodes);
   const el = await port.find(newLocator, OTHER_LOCATOR_TIMEOUT_MS);
   if (!el) {
-    const notFound = { kind: 'not-found' as const, top: [decision.best] };
-    ctx.log.record({ ...base, decision: 'not-found', candidates: candidateList(notFound.top, nodes) });
-    throw new ElementNotHealedError(spec.name, notFound);
+    const notFound = { kind: 'not-found' as const, top: [decision.best], reason: 'new-locator-not-found' as const };
+    const event: HealEvent = { ...base, decision: 'not-found', reason: notFound.reason, candidates: candidateList(notFound.top, nodes) };
+    return refuse(port, ctx, event, notFound);
   }
   const event: HealEvent = {
     ...base,
@@ -104,6 +119,7 @@ export async function findHealable<E>(
     newLocator,
     score: decision.best.score,
     evidence: decision.best.evidence,
+    candidates: candidateList(ranked.slice(0, 3), nodes),
   };
   ctx.log.record(event);
   if (ctx.onHeal) await ctx.onHeal(event, await port.screenshot(), decision.best.node);

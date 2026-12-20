@@ -4,6 +4,8 @@ import path from 'node:path';
 import { findHealable, type FinderContext } from '../../src/healing/finder.js';
 import { HealLog } from '../../src/healing/heal-log.js';
 import { ElementNotHealedError, ElementUnusableError } from '../../src/healing/labels.js';
+import { parsePageSource } from '../../src/healing/page-source.js';
+import { rankCandidates } from '../../src/healing/scorer.js';
 import { LearnOnNonBaselineError, fingerprintFromNode, loadFingerprints } from '../../src/healing/store.js';
 import { loadHealingConfig, type ElementSpec } from '../../src/healing/types.js';
 import { FakePort } from './helpers/fake-port.js';
@@ -95,5 +97,37 @@ describe('findHealable', () => {
     const err = await findHealable(new FakePort(drifted), spec, ctx({ fingerprints: {} })).catch((e) => e);
     expect(err).toBeInstanceOf(ElementNotHealedError);
     expect(err.decision.kind).toBe('not-found');
+  });
+
+  describe('decisions carry their evidence', () => {
+    const btn = `<android.widget.Button index="0" class="android.widget.Button" text="Let's  Shop" resource-id="${PKG}btnGo" content-desc="" enabled="true" displayed="true" bounds="[60,1800][1020,1920]" />`;
+    const wrap = (inner: string) => `<android.widget.LinearLayout class="android.widget.LinearLayout" text="" resource-id="" content-desc="" bounds="[0,0][1080,2400]">${inner}</android.widget.LinearLayout>`;
+    const tieXml = `<hierarchy>${wrap(btn)}${wrap(btn)}</hierarchy>`;
+
+    it('a refusal event carries reason and candidate bounds', async () => {
+      const c = ctx();
+      await findHealable(new FakePort(tieXml), spec, c).catch(() => undefined);
+      const [event] = c.log.forTest('TC-01');
+      expect(event!.reason).toBe('tie');
+      const goNode = parsePageSource(tieXml).find((n) => n.resourceId === `${PKG}btnGo`)!;
+      expect(event!.candidates![0]!.bounds).toEqual(goNode.bounds);
+    });
+
+    it('a healed event lists the runner-up', async () => {
+      const drifted = v1Xml.replace('id/btnLetsShop', 'id/btnStartShopping');
+      const c = ctx();
+      await findHealable(new FakePort(drifted), spec, c);
+      const [event] = c.log.forTest('TC-01');
+      const ranked = rankCandidates(c.fingerprints['form.shopButton']!, parsePageSource(drifted), c.config.weights);
+      expect(event!.candidates![1]!.score).toBe(ranked[1]!.score);
+    });
+
+    it('onRefuse is called with a screenshot and the top nodes before throwing', async () => {
+      const calls: { png: string; nodes: number; reason?: string }[] = [];
+      const c = ctx({ onRefuse: async (e, png, nodes) => void calls.push({ png, nodes: nodes.length, reason: e.reason }) });
+      const err = await findHealable(new FakePort(tieXml), spec, c).catch((e) => e);
+      expect(err).toBeInstanceOf(ElementNotHealedError);
+      expect(calls).toEqual([{ png: 'cG5n', nodes: 3, reason: 'tie' }]); // top 3: two buttons + a layout
+    });
   });
 });

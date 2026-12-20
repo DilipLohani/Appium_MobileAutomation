@@ -120,3 +120,43 @@ describe('scoring and heal decision', () => {
     expect(decide(rankCandidates(shopFp, other, weights), thresholds).kind).toBe('not-found');
   });
 });
+
+describe('decide records why', () => {
+  const t = { heal: 0.6, suspect: 0.4 };
+  const cand = (score: number, refuse?: 'every-label-changed' | 'different-row') => ({
+    node: shop,
+    score,
+    evidence: {},
+    ...(refuse && { refuse }),
+  });
+
+  it('decide reports tie when the lead is within TIE_MARGIN', () => {
+    const d = decide([cand(0.716), cand(0.673)], { heal: 0.6, suspect: 0.5 });
+    expect(d).toMatchObject({ kind: 'suspect', reason: 'tie' });
+  });
+
+  it('decide reports the refuse rule', () => {
+    const d = decide([cand(0.9, 'every-label-changed')], t);
+    expect(d).toMatchObject({ reason: 'every-label-changed' });
+  });
+
+  it('decide reports below-threshold', () => {
+    const d = decide([cand(0.5)], t);
+    expect(d).toMatchObject({ kind: 'suspect', reason: 'below-threshold' });
+  });
+
+  it('decide reports no-candidate on an empty ranking', () => {
+    expect(decide([], t)).toMatchObject({ kind: 'not-found', reason: 'no-candidate' });
+  });
+
+  it('decide returns the runner-up when healing', () => {
+    const d = decide([cand(0.85), cand(0.41)], t);
+    expect(d.kind).toBe('healed');
+    expect(d.kind === 'healed' && d.runnerUp?.score).toBe(0.41);
+  });
+
+  it('decide puts the refuse rule before a tie', () => {
+    const d = decide([cand(0.716, 'different-row'), cand(0.7)], t);
+    expect(d).toMatchObject({ reason: 'different-row' });
+  });
+});

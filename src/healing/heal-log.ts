@@ -1,19 +1,28 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { REPO_ROOT, type AppBuild } from '../config/index.js';
-import type { HealDecision } from './scorer.js';
-import type { Attr, KnownLocator } from './types.js';
+import type { HealDecision, RefuseReason } from './scorer.js';
+import type { Attr, Bounds, KnownLocator } from './types.js';
+
+export interface HealCandidate {
+  locator: KnownLocator;
+  score: number;
+  bounds: Bounds;
+}
 
 export interface HealEvent {
   test: string;
   element: string;
   build: AppBuild;
   decision: HealDecision['kind'];
+  /** Why it was not healed (refusals only). */
+  reason?: RefuseReason;
   oldLocators: KnownLocator[];
   newLocator?: KnownLocator;
   score?: number;
   evidence?: Partial<Record<Attr, number>>;
-  candidates?: { locator: KnownLocator; score: number }[];
+  /** Top candidates, best first; on a heal, candidates[1] is the runner-up. */
+  candidates?: HealCandidate[];
   screenshot?: string;
   at: string;
 }

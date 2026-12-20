@@ -13,11 +13,11 @@ const heal = (decision: HealEvent['decision']): HealEvent => ({
 
 describe('classifyError', () => {
   it('maps a suspect heal failure to suspect', () => {
-    const err = new ElementNotHealedError('cart.proceed', { kind: 'suspect', top: [] });
+    const err = new ElementNotHealedError('cart.proceed', { kind: 'suspect', top: [], reason: 'tie' });
     expect(classifyError(err)).toBe('suspect');
   });
   it('maps a not-found heal failure to not-found', () => {
-    expect(classifyError(new ElementNotHealedError('x', { kind: 'not-found', top: [] }))).toBe('not-found');
+    expect(classifyError(new ElementNotHealedError('x', { kind: 'not-found', top: [], reason: 'no-candidate' }))).toBe('not-found');
   });
   it('maps a disabled element to element-unusable', () => {
     expect(classifyError(new ElementUnusableError('cart.proceed', 'disabled'))).toBe('element-unusable');
@@ -32,7 +32,7 @@ describe('classifyError', () => {
     const missing = Object.assign(new Error('Element "x" is gone [heal:not-found]'), { name: 'ElementNotHealedError' });
     expect(classifyError(suspect)).toBe('suspect');
     expect(classifyError(missing)).toBe('not-found');
-    expect(new ElementNotHealedError('x', { kind: 'suspect', top: [] }).message).toContain('[heal:suspect]');
+    expect(new ElementNotHealedError('x', { kind: 'suspect', top: [], reason: 'tie' }).message).toContain('[heal:suspect]');
   });
   it('maps anything else to other', () => {
     expect(classifyError(new Error('socket hang up'))).toBe('other');
