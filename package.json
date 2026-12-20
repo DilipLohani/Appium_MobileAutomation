@@ -13,6 +13,7 @@
     "test:e2e": "wdio run wdio.conf.ts",
     "builds": "bash scripts/make-drift-builds.sh",
     "demo": "tsx scripts/demo.ts",
+    "demo:full": "tsx scripts/demo-full.ts",
     "bench": "tsx benchmark/run.ts",
     "bench:diagnose": "tsx benchmark/diagnose.ts",
     "allure": "tsx scripts/allure.ts",
