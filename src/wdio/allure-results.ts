@@ -102,11 +102,30 @@ export function evidencePath(build: AppBuild, test: string, element: string, kin
 
 export const FAILURE_LINE_MAX = 160;
 
-/** The first line of an error's message, at most FAILURE_LINE_MAX chars. */
+/**
+ * expect() messages start with a generic matcher header ("expect(received).toBe(expected) …");
+ * the facts are below it: "Expected:/Received:" lines, or a diff whose -/+ lines differ.
+ */
+function expectSummary(lines: string[]): string | undefined {
+  const tail = (prefix: string) => lines.find((l) => l.startsWith(prefix))?.slice(prefix.length).trim();
+  const [exp, rec] = [tail('Expected:'), tail('Received:')];
+  if (exp !== undefined && rec !== undefined) return `expected ${exp} · received ${rec}`;
+  const changed = (sign: string) =>
+    lines
+      .filter((l) => l.startsWith(sign) && !/^[-+] (Expected|Received)\b/.test(l))
+      .map((l) => l.slice(1).trim().replace(/,$/, ''));
+  const [minus, plus] = [changed('-'), changed('+')];
+  if (minus.length && plus.length) return `expected ${minus.join(', ')} · received ${plus.join(', ')}`;
+  return undefined;
+}
+
+/** One line saying why a test failed, at most FAILURE_LINE_MAX chars. */
 export function failureLine(error: unknown): string | undefined {
   if (error === undefined || error === null) return undefined;
   const message = error instanceof Error ? error.message : typeof error === 'object' && 'message' in error ? String(error.message) : String(error);
-  return message.split('\n')[0]!.trim().slice(0, FAILURE_LINE_MAX);
+  const lines = message.split('\n');
+  const line = (/^expect\(/.test(lines[0]!) && expectSummary(lines)) || lines[0]!.trim();
+  return line.slice(0, FAILURE_LINE_MAX);
 }
 
 /** Number of distinct elements healed in a test (retry attempts heal the same elements again). */

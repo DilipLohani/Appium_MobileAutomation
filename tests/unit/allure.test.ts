@@ -81,6 +81,17 @@ describe('evidence files', () => {
     expect(failureLine(undefined)).toBeUndefined();
     expect(failureLine('plain string')).toBe('plain string');
   });
+
+  it('failureLine reads expected and received from an expect() message, not its matcher header', () => {
+    const toBe = new Error('expect(received).toBe(expected) // Object.is equality\n\nExpected: "Please enter your name"\nReceived: "Please enter you name"');
+    expect(failureLine(toBe)).toBe('expected "Please enter your name" · received "Please enter you name"');
+    const toEqual = new Error(
+      'expect(received).toEqual(expected) // deep equality\n\n- Expected  - 2\n+ Received  + 2\n\n  Object {\n' +
+        '    "items": Array [\n      Object {\n        "name": "Converse All Star",\n-       "price": 55,\n+       "price": 65,\n      },\n' +
+        '    ],\n-   "total": 336.97,\n+   "total": 346.97,\n  }',
+    );
+    expect(failureLine(toEqual)).toBe('expected "price": 55, "total": 336.97 · received "price": 65, "total": 346.97');
+  });
 });
 
 describe('countHeals', () => {
