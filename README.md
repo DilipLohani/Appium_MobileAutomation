@@ -14,6 +14,18 @@ This project heals **UI drift** and refuses to heal **bugs**. It proves it on
 real modified builds of the app and puts numbers on it.
 
 <!-- DEMO -->
+![npm run demo: three real runs on the emulator, sped up 4×](docs/demo/demo.gif)
+
+`npm run demo` plays three real runs on the emulator (about 3½ minutes; the GIF is sped up 4×).
+Every number it prints is read from that run's report.
+
+| Scene | What changed in the app | What the framework did | Before (v1) | After |
+|---|---|---|---|---|
+| 1 · The app changed, the test didn't care | v2-drift renames the form's name field, gender radio and submit button ids | Healed all three (e.g. `btnLetsShop → btnStartShopping`, score 0.85 vs next best 0.42); test passed | <img src="docs/demo/scene-1-before.png" width="180"> | <img src="docs/demo/scene-1-after.png" width="180"> |
+| 2 · Too close to call, so it asked for help | v2-drift renames the top-bar cart icon (`appbar_btn_cart → toolbarCartButton`), an icon with no text | Refused: 0.716 vs 0.673 for the Back button is a tie. The `/heal` agent appended the new locator (commit `6c263ab`); the rerun passes | <img src="docs/demo/scene-2-before.png" width="180"> | <img src="docs/demo/scene-2-after.png" width="180"> |
+| 3 · A real bug, so it refuses to heal | v3-bug prices Converse All Star at $65 (catalogue: $55) | Nothing to heal; the price check fails and the run is labelled likely-bug, with [a bug report](reports/bugs/v3-bug-TC-06.md) | Converse All Star at $55.0 | <img src="docs/demo/scene-3-after.png" width="180"> |
+
+In scene 2 the red box is the element it would have picked and the amber boxes are the runners-up.
 
 ## How it works
 
@@ -111,7 +123,8 @@ npm run bench -- --gate                # healing benchmark, no device
 
 npm run builds                         # make builds/general-store-{v2-drift,v3-bug}.apk
 APP_BUILD=v1 npm run test:e2e          # emulator running (DEVICE_NAME, default emulator-5554)
-npm run demo                           # v1, v2-drift, v3-bug + summary table
+npm run demo                           # the three narrated scenes above (~3½ min)
+npm run demo:full                      # v1, v2-drift, v3-bug full suites + summary table
 npm run allure -- v2-drift             # open the Allure report for a build
 ```
 
