@@ -5,6 +5,7 @@ import { Status } from 'allure-js-commons';
 import { getAppBuild } from '../config/index.js';
 import { findHealable, type FinderContext } from '../healing/finder.js';
 import { HealLog, type HealEvent } from '../healing/heal-log.js';
+import { activeLocators } from '../healing/locators.js';
 import { loadFingerprints } from '../healing/store.js';
 import { loadHealingConfig, type KnownLocator, type UiNode } from '../healing/types.js';
 import { AMBER, GREEN, RED, evidencePath, outlineBounds } from './allure-results.js';
@@ -56,7 +57,8 @@ export function el(name: string, locators: KnownLocator[], opts: { volatileText?
     spec,
     async get(opts?: { requireUsable?: boolean }): Promise<WebdriverIO.Element> {
       if (!current) throw new Error('el() used outside a test (startTest was not called)');
-      return findHealable(wdioPort, spec, current, opts);
+      const locators = activeLocators(spec.locators, build, process.env.DEMO_SKIP_AGENT_LOCATORS === '1');
+      return findHealable(wdioPort, { ...spec, locators }, current, opts);
     },
   };
 }
