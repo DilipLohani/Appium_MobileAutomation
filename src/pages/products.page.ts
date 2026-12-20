@@ -2,7 +2,10 @@ import { el } from '../wdio/element.js';
 import { APP_ID, parseAmount } from './ids.js';
 
 const title = el('products.title', [{ using: 'id', value: APP_ID('toolbar_title') }]);
-const cartButton = el('products.cartButton', [{ using: 'id', value: APP_ID('appbar_btn_cart') }]);
+const cartButton = el('products.cartButton', [
+  { using: 'id', value: APP_ID('appbar_btn_cart') },
+  { using: 'id', value: APP_ID('toolbarCartButton'), addedFor: 'v2-drift' },
+]);
 const productList = el('products.list', [{ using: 'id', value: APP_ID('rvProductList') }]);
 
 /** Row-scoped xpath parts. A product row is: name, then a LinearLayout holding price + add button. */
@@ -11,7 +14,10 @@ const rowControls = (name: string) => `${nameIs(name)}/following-sibling::androi
 /** The row's button by position (the non-price child of the row controls). */
 const rowButton = (name: string) => `${rowControls(name)}/*[not(starts-with(@text,"$"))]`;
 const addButton = (name: string) =>
-  el(`products.addToCart[${name.trim()}]`, [{ using: 'xpath', value: `${rowControls(name)}//*[@resource-id="${APP_ID('productAddCart')}"]` }]);
+  el(`products.addToCart[${name.trim()}]`, [
+    { using: 'xpath', value: `${rowControls(name)}//*[@resource-id="${APP_ID('productAddCart')}"]` },
+    { using: 'xpath', value: `${rowControls(name)}//*[@resource-id="${APP_ID('btnAddToBag')}"]`, addedFor: 'v2-drift' },
+  ]);
 
 export interface Product {
   name: string;
