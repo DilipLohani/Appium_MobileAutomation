@@ -13,7 +13,6 @@ bugs along the way: the test quietly clicks *something* and goes green.
 This project heals **UI drift** and refuses to heal **bugs**. It proves it on
 real modified builds of the app and puts numbers on it.
 
-<!-- DEMO -->
 ![npm run demo: three real runs on the emulator, sped up 4×](docs/demo/demo.gif)
 
 `npm run demo` plays three real runs on the emulator (about 3½ minutes; the GIF is sped up 4×).
@@ -72,7 +71,27 @@ more builds with apktool. No source code is needed, and only the mutation specs 
 | `v2-drift` | **UI drift only:** 7 ids renamed, the total label wrapped in a new container, and the add-to-cart button's id **and** label changed ("ADD TO BAG"): [v2-drift.json](drift/mutations/v2-drift.json) |
 | `v3-bug` | **Real bugs:** a typo in the validation toast, checkout button disabled, one product mispriced ($65 instead of $55): [v3-bug.json](drift/mutations/v3-bug.json) |
 
-<!-- RESULTS -->
+Results of the full suite with retries off:
+
+| Test | `v1` | `v2-drift`, Level 1 only | `v2-drift`, after `/heal` | `v3-bug` |
+|---|---|---|---|---|
+| TC-01 | pass | healed | healed | pass |
+| TC-02 [empty] | pass | healed | healed | **likely bug** |
+| TC-02 [whitespace] | pass | healed | healed | **likely bug** |
+| TC-03 | pass | healed | healed | pass |
+| TC-04 | pass | needs review | healed | pass |
+| TC-05 | pass | needs review | healed | pass |
+| TC-06 [two-classics] | pass | needs review | healed | pass |
+| TC-06 [scroll-deep] | pass | needs review | healed | **likely bug** |
+| TC-06 [lebron-pg3] | pass | needs review | healed | pass |
+| TC-08 | pass | needs review | healed | **likely bug** |
+
+- **No bug went green.** All three `v3-bug` defects were caught, with 0 heals on that build.
+- **Two elements caused all six reviews:** the cart icon (a tie with Back) and the add button (id and label both
+  changed). `/heal` confirmed both as drift and appended one locator each.
+- **Still "healed" after `/heal`:** those tests also use the renamed form fields, which Level 1 heals on every run.
+
+Session logs: [v2-drift](docs/heal-sessions/2026-12-17-v2-drift.md), [v3-bug](docs/heal-sessions/2026-12-20-v3-bug.md).
 
 ## Healing benchmark
 
@@ -83,7 +102,15 @@ with a sibling, remove. Each mutant has a known right answer (where the element
 went, or "gone"). The benchmark counts correct heals, **wrong heals** (the
 dangerous kind) and refusals.
 
-<!-- BENCH -->
+| Seed | Mutants | Heal precision | Recall | False-heal rate (cap 2%) |
+|---|---|---|---|---|
+| 42 (calibration) | 3000 | 98.4% | 84.5% | 1.2% |
+| 7 (held out) | 3000 | 98.4% | 83.2% | 1.2% |
+
+Of the 3000 calibration mutants, 2177 were healed correctly, 409 were correctly refused (the element was gone),
+378 were missed and 36 were healed wrongly. All 36 are the same mix-up: Back picked instead of the cart icon,
+two text-free icons in the same bar. Source:
+[`benchmark/history/2026-12-17-0fac7c1-seed42.json`](benchmark/history/2026-12-17-0fac7c1-seed42.json).
 
 Thresholds are not hand-picked: `npm run bench -- --sweep --write-config` chooses
 the highest-recall threshold whose false-heal rate stays ≤ 2%. A second, held-out
@@ -118,7 +145,7 @@ UiAutomator2 driver, and `apktool` (`brew install apktool`).
 
 ```bash
 npm ci
-npm run test:unit                      # 90+ unit tests, no device
+npm run test:unit                      # 139 unit tests, no device
 npm run bench -- --gate                # healing benchmark, no device
 
 npm run builds                         # make builds/general-store-{v2-drift,v3-bug}.apk
