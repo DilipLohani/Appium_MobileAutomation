@@ -40,12 +40,18 @@ For each failing element or assertion:
 
 1. Re-run just that test to see the failure fresh:
    `APP_BUILD=$ARGUMENTS RETRIES=0 TAGS="<TC-id>" npm run test:e2e`.
-2. Inspect the live screen with the **appium** MCP server: `select_device` (Android,
-   emulator), create a session with `appium:app` = `builds/general-store-$ARGUMENTS.apk`
-   (`appium:noReset` true), drive to the failing screen using the steps in the test,
-   then `appium_get_page_source` and `appium_screenshot`. Prefer `generate_locators`
-   for candidate locators. Close the session when done (the suite needs the device).
-3. Compare with the v1 baseline: `locators/fingerprints.json` (the element as learned)
+   This also installs the right build, so do it before inspecting anything.
+2. Check that the installed build is the one you are triaging. All builds share a version
+   number, so Appium will not replace one with another under `noReset`:
+   compare `adb shell md5sum $(adb shell pm path com.androidsample.generalstore | cut -d: -f2)`
+   with the checksum of `builds/general-store-$ARGUMENTS.apk`. If they differ, go back to step 1.
+3. Inspect the live screen with the **appium** MCP server: `select_device` (Android,
+   emulator), then create a session with `appium:appPackage` = `com.androidsample.generalstore`,
+   `appium:appActivity` = `.SplashActivity`, `appium:appWaitActivity` = `*`, `appium:noReset` true
+   and `appium:forceAppLaunch` true (no `appium:app`). Drive to the failing screen using the
+   steps in the test, then `appium_get_page_source` and `appium_screenshot`. Use the element once
+   to confirm it still does its job. Close the session when done (the suite needs the device).
+4. Compare with the v1 baseline: `locators/fingerprints.json` (the element as learned)
    and `tests/fixtures/v1/*.xml`.
 
 ## 2. Decide: drift or bug
