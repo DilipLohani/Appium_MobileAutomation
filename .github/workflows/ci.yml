@@ -30,7 +30,7 @@ jobs:
           path: coverage/coverage-summary.json
 
   e2e:
-    name: E2E on emulator (v1 + v2-drift, Level 1 only)
+    name: E2E on emulator (v1 + v2-drift, no agent)
     needs: checks
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -74,8 +74,10 @@ jobs:
           disable-animations: true
           script: |
             APP_BUILD=v1 npm run test:e2e
-            APP_BUILD=v2-drift npm run test:e2e || true
-            npm run demo -- --skip-run --builds=v1,v2-drift
+            APP_BUILD=v2-drift npm run test:e2e
+      - name: Heal summary
+        if: ${{ !cancelled() }}
+        run: npm run demo:full -- --skip-run --builds=v1,v2-drift
       - uses: actions/upload-artifact@v4
         if: always()
         with:
