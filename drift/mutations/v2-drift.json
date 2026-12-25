@@ -1,0 +1,17 @@
+{
+  "variant": "v2-drift",
+  "mutations": [
+    { "op": "rename-id", "from": "btnLetsShop", "to": "btnStartShopping", "note": "Dev renames the form submit button id (easy drift: same text, same place)" },
+    { "op": "rename-id", "from": "nameField", "to": "inputName", "note": "Dev renames the name input id to a new naming convention (easy drift)" },
+    { "op": "rename-id", "from": "radioFemale", "to": "optionFemale", "note": "Dev renames a gender radio id (easy drift)" },
+    { "op": "rename-id", "from": "appbar_btn_cart", "to": "toolbarCartButton", "note": "Dev renames the top-bar cart button id (easy drift: icon only, no text)" },
+    { "op": "rename-id", "from": "rvProductList", "to": "productGrid", "note": "Dev renames the product list container id (easy drift)" },
+    { "op": "rename-id", "from": "termsButton", "to": "linkTerms", "note": "Dev renames the terms link id (easy drift)" },
+    { "op": "rename-id", "from": "btnProceed", "to": "btnCheckout", "note": "Dev renames the cart's proceed button id (easy drift)" },
+    { "op": "wrap", "layout": "activity_cart", "id": "totalAmountLbl", "with": "FrameLayout", "note": "Layout refactor wraps the total label in a container (structure drift, locator still valid)" },
+    { "op": "rename-id", "from": "productAddCart", "to": "btnAddToBag", "note": "HARD: product button id renamed AND relabelled — too risky for Level 1, handed to the /heal agent" },
+    { "op": "set-attr", "layout": "product_list_item", "id": "btnAddToBag", "attr": "android:text", "value": "ADD TO BAG", "note": "HARD (cont.): layout label changed" },
+    { "op": "replace-smali-string", "from": "ADD TO CART", "to": "ADD TO BAG", "note": "HARD (cont.): label set in code by the adapter changed too" },
+    { "op": "add-label", "layouts": ["activity_main", "activity_all_products", "activity_cart"], "text": "BUILD v2-drift", "note": "Demo only: shows which build is running (not drift)" }
+  ]
+}

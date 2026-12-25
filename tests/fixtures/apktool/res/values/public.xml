@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <public type="id" name="btnProceed" id="0x7f080027" />
+    <public type="id" name="btnProceedLegacy" id="0x7f080028" />
+    <public type="id" name="nameField" id="0x7f08006c" />
+</resources>

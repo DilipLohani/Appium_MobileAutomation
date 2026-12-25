@@ -1,0 +1,17 @@
+{
+  "thresholds": {
+    "heal": 0.6,
+    "suspect": 0.55
+  },
+  "weights": {
+    "resourceId": 0.2,
+    "text": 0.25,
+    "contentDesc": 0.1,
+    "className": 0.1,
+    "bounds": 0.1,
+    "parentClass": 0.05,
+    "siblingTexts": 0.1,
+    "siblingIndex": 0.1
+  },
+  "calibratedBy": "benchmark/history/2026-12-17-4af037d-seed42.json"
+}
