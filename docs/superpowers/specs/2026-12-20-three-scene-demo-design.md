@@ -39,7 +39,7 @@ README, then live on a screen-share in an interview.
 | # | Title on screen | Build | Test | What happens |
 |---|---|---|---|---|
 | 1 | The app changed — the test didn't care | v2-drift | TC-01 | The "Let's Shop" button and name field were renamed. Level 1 heals them (e.g. shopButton: `btnLetsShop` → `btnStartShopping`, score ≈ 0.85). Green. |
-| 2 | Too close to call — so it asked for help | v2-drift | TC-04 | Run A, without the `/heal` agent's locators: the cart icon is refused (best match 0.716, Back button 0.673, inside the tie margin). Red, "needs review". Then the console shows the one-line diff `/heal` committed (`6c263ab`). Run B, with it: green. |
+| 2 | Too close to call — so it asked for help | v2-drift | TC-04 | Run A, without the `/heal` agent's locators: the cart icon is refused (best match 0.716, Back button 0.673, inside the tie margin). Red, "needs review". Then the console shows the one-line diff `/heal` committed (`132e0d5`). Run B, with it: green. |
 | 3 | A real bug — it refuses to heal | v3-bug | TC-06 [scroll-deep] | Converse All Star shows $65; the catalogue says $55. No heal, red, "likely bug". The console then points to the bug report the `/heal` agent filed in `reports/bugs/` (Level 2 writes bug reports, not the test run). |
 
 Each scene prints: a title card, what changed (from `drift/mutations/<build>.json`), the test's

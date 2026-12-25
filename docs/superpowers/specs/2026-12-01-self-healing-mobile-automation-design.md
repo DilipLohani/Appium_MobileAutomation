@@ -100,7 +100,7 @@ self-healing hides bugs. Chosen: deterministic runtime healing (Level 1) +
 offline AI review that changes code via a reviewable branch (Level 2).
 
 Stack: TypeScript + WebdriverIO + Appium, organised like the owner's
-an earlier framework (rulebook, pages, flows). Chosen over Maestro because
+earlier framework (rulebook, pages, flows). Chosen over Maestro because
 the portfolio should show framework design and the healing engine needs real
 code hooks.
 

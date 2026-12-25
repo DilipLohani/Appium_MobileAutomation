@@ -16,12 +16,12 @@ real modified builds of the app and puts numbers on it.
 ![npm run demo: three real runs on the emulator, sped up 4×](docs/demo/demo.gif)
 
 `npm run demo` plays three real runs on the emulator (about 3½ minutes; the GIF is sped up 4×).
-Every number it prints is read from that run's report.
+Every number it prints is read from that run's report. The GIF shows commit `132e0d5` under its earlier ID, `6c263ab`.
 
 | Scene | What changed in the app | What the framework did | Before (v1) | After |
 |---|---|---|---|---|
 | 1 · The app changed, the test didn't care | v2-drift renames the form's name field, gender radio and submit button ids | Healed all three (e.g. `btnLetsShop → btnStartShopping`, score 0.85 vs next best 0.42); test passed | <img src="docs/demo/scene-1-before.png" width="180"> | <img src="docs/demo/scene-1-after.png" width="180"> |
-| 2 · Too close to call, so it asked for help | v2-drift renames the top-bar cart icon (`appbar_btn_cart → toolbarCartButton`), an icon with no text | Refused: 0.716 vs 0.673 for the Back button is a tie. The `/heal` agent appended the new locator (commit `6c263ab`); the rerun passes | <img src="docs/demo/scene-2-before.png" width="180"> | <img src="docs/demo/scene-2-after.png" width="180"> |
+| 2 · Too close to call, so it asked for help | v2-drift renames the top-bar cart icon (`appbar_btn_cart → toolbarCartButton`), an icon with no text | Refused: 0.716 vs 0.673 for the Back button is a tie. The `/heal` agent appended the new locator (commit `132e0d5`); the rerun passes | <img src="docs/demo/scene-2-before.png" width="180"> | <img src="docs/demo/scene-2-after.png" width="180"> |
 | 3 · A real bug, so it refuses to heal | v3-bug prices Converse All Star at $65 (catalogue: $55) | Nothing to heal; the price check fails and the run is labelled likely-bug, with [a bug report](reports/bugs/v3-bug-TC-06.md) | Converse All Star at $55.0 | <img src="docs/demo/scene-3-after.png" width="180"> |
 
 In scene 2 the red box is the element it would have picked and the amber boxes are the runners-up.
@@ -110,7 +110,7 @@ dangerous kind) and refusals.
 Of the 3000 calibration mutants, 2177 were healed correctly, 409 were correctly refused (the element was gone),
 378 were missed and 36 were healed wrongly. All 36 are the same mix-up: Back picked instead of the cart icon,
 two text-free icons in the same bar. Source:
-[`benchmark/history/2026-12-17-0fac7c1-seed42.json`](benchmark/history/2026-12-17-0fac7c1-seed42.json).
+[`benchmark/history/2026-12-17-4af037d-seed42.json`](benchmark/history/2026-12-17-4af037d-seed42.json).
 
 Thresholds are not hand-picked: `npm run bench -- --sweep --write-config` chooses
 the highest-recall threshold whose false-heal rate stays ≤ 2%. A second, held-out
