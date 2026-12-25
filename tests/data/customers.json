@@ -1,7 +1,0 @@
-{
-  "shopper": { "name": "Test Shopper", "gender": "female", "country": "Argentina" },
-  "invalidNames": [
-    { "label": "empty", "value": "" },
-    { "label": "whitespace", "value": "   " }
-  ]
-}

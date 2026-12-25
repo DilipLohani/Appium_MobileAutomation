@@ -1,7 +1,0 @@
-{
-  "baskets": [
-    { "id": "two-classics", "items": ["Air Jordan 4 Retro", "Air Jordan 9 Retro"] },
-    { "id": "scroll-deep", "items": ["Converse All Star", "Jordan 6 Rings", "Nike SFB Jungle"] },
-    { "id": "lebron-pg3", "items": ["LeBron Soldier 12", "PG 3"] }
-  ]
-}
